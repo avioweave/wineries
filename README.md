@@ -1,5 +1,8 @@
 # AvioWeave Wineries
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 Vineyards and wineries for browser flight sims: rows, trellising, the processing/labeling side of winemaking.
 
 Part of the [AvioWeave](https://github.com/avioweave) family.
