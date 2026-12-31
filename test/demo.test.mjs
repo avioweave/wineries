@@ -9,6 +9,10 @@ test('Pages demo exposes an orbitable Three.js scene, spacing controls and local
   assert.match(html, /createVineyard\(layout/);
   assert.match(html, /createWinery\(/);
   assert.match(html, /shadowMap\.enabled\s*=\s*true/);
+  assert.match(html, /data-view="close"/);
+  assert.match(html, /if\(name==='close'\)/);
+  assert.match(html, /winery\.position\.x/);
+  assert.match(html, /location\.hash\.slice\(1\)/);
   assert.match(html, /else if\(name==='side'\)camera\.position\.set\([^;]*reach[^;]*reach/);
   assert.doesNotMatch(html, /getContext\('2d'\)/);
   for (const id of ['width', 'length', 'rowSpacing', 'vineSpacing', 'headland', 'angle']) {

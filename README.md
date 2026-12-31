@@ -5,7 +5,7 @@
 
 Vineyards and wineries for browser flight sims: rows, trellising, the processing/labeling side of winemaking.
 
-**Working 3D slice:** deterministic vineyard layout plus reusable Three.js groups for trellised vines and a winery building with gabled roof, glazed entrance, barrels and tanks. [Explore the interactive scene](https://avioweave.github.io/wineries/). Part of the [AvioWeave](https://github.com/avioweave) family.
+**Working 3D slice:** deterministic vineyard layout plus reusable Three.js groups for trellised vines with clustered foliage and a winery building with tiled gabled roof, glazed entrance, barrel rack, grape crush hopper, and banded tanks. [Explore the interactive scene](https://avioweave.github.io/wineries/). Part of the [AvioWeave](https://github.com/avioweave) family.
 
 ## Use
 

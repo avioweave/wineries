@@ -2,22 +2,63 @@ import * as THREE from 'three';
 export { generateVineyard } from './layout.mjs';
 
 // World coordinates are metres: layout {x,y} maps to THREE {x,0,z}.
-const wood = new THREE.MeshStandardMaterial({ color: 0x987652, roughness: 0.88 });
+function woodGrainTexture() {
+  const width = 32, height = 64, pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const grain = (x + Math.floor(2 * Math.sin(y * 0.35))) % 7;
+    const tone = (x * 11 + y * 3) % 17;
+    pixels.set([145 + tone - (grain === 0 ? 42 : 0), 105 + tone - (grain === 0 ? 27 : 0), 65 + tone, 255], (y * width + x) * 4);
+  }
+  const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+const wood = new THREE.MeshStandardMaterial({ color: 0xffffff, map: woodGrainTexture(), roughness: 0.88 });
 const bark = new THREE.MeshStandardMaterial({ color: 0x58402b, roughness: 1 });
 const wire = new THREE.MeshStandardMaterial({ color: 0xb6ada0, metalness: 0.55, roughness: 0.45 });
 const wall = new THREE.MeshStandardMaterial({ color: 0xe6d9b9, roughness: 0.9 });
-const roofMaterial = new THREE.MeshStandardMaterial({ color: 0x8d4939, roughness: 0.78, side: THREE.DoubleSide });
+function roofTileTexture() {
+  const size = 64, pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const row = Math.floor(y / 12), offsetX = (x + (row % 2) * 8) % 16;
+    const mortar = y % 12 < 2 || offsetX < 2;
+    const grain = (x * 13 + y * 19 + row * 11) % 24;
+    const i = (y * size + x) * 4;
+    pixels.set(mortar ? [67, 48, 45, 255] : [142 + grain, 77 + grain / 2, 55 + grain / 3, 255], i);
+  }
+  const texture = new THREE.DataTexture(pixels, size, size, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(3, 6); texture.needsUpdate = true;
+  return texture;
+}
+const roofMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, map: roofTileTexture(), roughness: 0.78, side: THREE.DoubleSide });
 const glass = new THREE.MeshStandardMaterial({ color: 0x8eb9bd, metalness: 0.22, roughness: 0.19, transparent: true, opacity: 0.83 });
 const frame = new THREE.MeshStandardMaterial({ color: 0x3c342e, roughness: 0.72 });
 const steel = new THREE.MeshStandardMaterial({ color: 0x9ba9a6, metalness: 0.78, roughness: 0.3 });
+function mottledTexture() {
+  const width = 32, height = 32, pixels = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const value = 155 + ((x * 23 + y * 31 + x * y * 7) % 94);
+    const i = (y * width + x) * 4;
+    pixels.set([value, Math.min(255, value + 12), value - 10, 255], i);
+  }
+  const texture = new THREE.DataTexture(pixels, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace; texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.needsUpdate = true;
+  return texture;
+}
+const leafTexture = mottledTexture();
 const foliage = {
-  summer: new THREE.MeshStandardMaterial({ color: 0x4e783b, roughness: 0.95 }),
-  autumn: new THREE.MeshStandardMaterial({ color: 0xa46232, roughness: 0.96 })
+  summer: new THREE.MeshStandardMaterial({ color: 0xffffff, map: leafTexture, roughness: 0.95 }),
+  autumn: new THREE.MeshStandardMaterial({ color: 0xffffff, map: leafTexture, roughness: 0.96 })
 };
-const postGeometry = new THREE.CylinderGeometry(0.085, 0.12, 2.5, 8);
+const postGeometry = new THREE.CylinderGeometry(0.15, 0.19, 2.5, 8);
+const braceGeometry = new THREE.CylinderGeometry(0.085, 0.1, 1, 8);
 const trunkGeometry = new THREE.CylinderGeometry(0.055, 0.095, 1.4, 7);
 const canopyGeometry = new THREE.IcosahedronGeometry(1, 1);
-const wireGeometry = new THREE.CylinderGeometry(0.015, 0.015, 1, 6);
+const wireGeometry = new THREE.CylinderGeometry(0.05, 0.05, 1, 6);
 const unit = new THREE.Vector3(0, 1, 0);
 const transform = new THREE.Matrix4();
 const rotation = new THREE.Quaternion();
@@ -57,9 +98,32 @@ export function createVineyardRow(row, { season = 'summer' } = {}) {
   const first = row.posts[0], last = row.posts.at(-1);
   const distance = Math.hypot(last.x - first.x, last.y - first.y);
   const direction = { x: (last.x - first.x) / distance, y: (last.y - first.y) / distance };
-  const branches = row.vines.flatMap(p => [-1, 1].map(sign => [p, { x: p.x + sign * direction.x * 0.7, y: p.y + sign * direction.y * 0.7 }]));
+  const braces = [[first, -1], [last, 1]];
+  instances(group, 'end-braces', braceGeometry, wood, braces, ([post, sign]) => {
+    const top = new THREE.Vector3(post.x, 1.85, post.y);
+    const foot = new THREE.Vector3(post.x + direction.x * sign * 2, 0.12, post.y + direction.y * sign * 2);
+    position.copy(top).add(foot).multiplyScalar(0.5);
+    scale.set(1, top.distanceTo(foot), 1);
+    rotation.setFromUnitVectors(unit, top.sub(foot).normalize());
+  });
+  const branches = row.vines.flatMap(p => [-1, 1].map(sign => [p, { x: p.x + sign * direction.x * 1.5, y: p.y + sign * direction.y * 1.5 }]));
   instances(group, 'vine-cordons', wireGeometry, bark, branches, ([a, b]) => between(a, b, 1.35));
-  if (season !== 'winter') instances(group, 'vine-canopy', canopyGeometry, foliage[season], row.vines, p => upright(p, 1.65, 0.52, 0.52, 1.45));
+  if (season !== 'winter') {
+    // Seven overlapping lobes on each woody cordon, not a single sphere at the trunk.
+    const lobes = row.vines.flatMap((p, i) => [-1.35, -0.95, -0.5, 0, 0.5, 0.95, 1.35].map((along, j) => ({
+      x: p.x + direction.x * along + direction.y * (j % 2 ? 0.12 : -0.1),
+      z: p.y + direction.y * along - direction.x * (j % 2 ? 0.12 : -0.1),
+      y: 1.58 + ((i + j * 3) % 4) * 0.12,
+      size: 0.88 + ((i * 7 + j * 3) % 5) * 0.055,
+      color: season === 'summer' ? [0x638b42, 0x547e38, 0x759546, 0x496c34][(i + j) % 4]
+        : [0xb56e32, 0x996334, 0xc18b42, 0x846737][(i + j) % 4]
+    })));
+    const leaves = instances(group, 'vine-canopy', canopyGeometry, foliage[season], lobes, p => {
+      position.set(p.x, p.y, p.z); rotation.identity(); scale.set(0.55 * p.size, 0.36 * p.size, 0.57 * p.size);
+    });
+    lobes.forEach((p, i) => leaves.setColorAt(i, new THREE.Color(p.color)));
+    leaves.instanceColor.needsUpdate = true;
+  }
   group.userData = { vineCount: row.vines.length, postCount: row.posts.length, season };
   return group;
 }
@@ -101,10 +165,34 @@ export function createWinery({ x = 0, z = 0 } = {}) {
   // Named aggregate holds multiple panes so callers can find glazing without relying on child order.
   const windows = group.getObjectByName('window--1'); windows.name = 'windows';
   const barrelGeometry = new THREE.CylinderGeometry(0.5, 0.5, 1.25, 12);
-  instances(group, 'barrels', barrelGeometry, wood, [{x:9,y:4},{x:10.5,y:4},{x:9,y:5.5},{x:10.5,y:5.5}], p => { position.set(p.x, 0.64, p.y); rotation.setFromAxisAngle(new THREE.Vector3(0,0,1), Math.PI / 2); scale.set(1,1,1); });
+  mesh(group, 'barrel-rack', new THREE.BoxGeometry(4.4, 0.2, 3.7), frame, [9.75, 0.2, 4.75]);
+  const barrelPositions = [{x:9,y:4},{x:10.5,y:4},{x:9,y:5.5},{x:10.5,y:5.5}];
+  instances(group, 'barrels', barrelGeometry, wood, barrelPositions, p => { position.set(p.x, 0.79, p.y); rotation.setFromAxisAngle(new THREE.Vector3(0,0,1), Math.PI / 2); scale.set(1,1,1); });
+  const barrelHoopGeometry = new THREE.TorusGeometry(0.5, 0.035, 7, 16);
+  instances(group, 'barrel-hoops', barrelHoopGeometry, steel, barrelPositions.flatMap(p => [-0.43, 0.43].map(dx => [p.x + dx, p.y])), ([px, pz]) => {
+    position.set(px, 0.79, pz); rotation.setFromAxisAngle(new THREE.Vector3(0,1,0), Math.PI / 2); scale.set(1,1,1);
+  });
   const tankGeometry = new THREE.CylinderGeometry(1.08, 1.08, 3.5, 16);
-  instances(group, 'tanks', tankGeometry, steel, [{x:10,y:-4},{x:13,y:-4}], p => { position.set(p.x, 1.8, p.y); rotation.identity(); scale.set(1,1,1); });
+  const tankPositions = [{x:10,y:-4},{x:13,y:-4}];
+  instances(group, 'tanks', tankGeometry, steel, tankPositions, p => { position.set(p.x, 1.8, p.y); rotation.identity(); scale.set(1,1,1); });
+  const hoopGeometry = new THREE.TorusGeometry(1.1, 0.045, 8, 20);
+  instances(group, 'tank-hoops', hoopGeometry, frame, tankPositions.flatMap(p => [0.75, 2.9].map(y => [p.x, y, p.y])), ([px, py, pz]) => {
+    position.set(px, py, pz); rotation.setFromAxisAngle(new THREE.Vector3(1,0,0), Math.PI / 2); scale.set(1,1,1);
+  });
   mesh(group, 'processing-pad', new THREE.BoxGeometry(9, 0.12, 15), new THREE.MeshStandardMaterial({ color: 0xa8a397, roughness: 0.92 }), [10.5, 0.02, 0], false);
+  const hopperMetal = new THREE.MeshStandardMaterial({color:0x637e7a,metalness:0.65,roughness:0.38,side:THREE.DoubleSide});
+  mesh(group, 'crush-hopper', new THREE.CylinderGeometry(1.2, 0.33, 1.25, 16, 1, true), hopperMetal, [10, 2.15, 0.6]);
+  mesh(group, 'hopper-rim', new THREE.TorusGeometry(1.2, 0.065, 8, 24), steel, [10, 2.78, 0.6]).rotation.x = Math.PI/2;
+  mesh(group, 'hopper-interior', new THREE.CylinderGeometry(1.08, 1.08, 0.04, 20), frame, [10, 2.59, 0.6]);
+  const supportPoints = [{x:9.3,y:0},{x:10.7,y:0},{x:9.3,y:1.2},{x:10.7,y:1.2}];
+  instances(group, 'hopper-supports', new THREE.CylinderGeometry(0.065, 0.075, 1.4, 7), steel, supportPoints, p => {
+    position.set(p.x, 0.82, p.y); rotation.identity(); scale.set(1,1,1);
+  });
+  mesh(group, 'hopper-crossbar', new THREE.BoxGeometry(1.55, 0.14, 0.16), steel, [10, 1.52, 0.6]);
+  instances(group, 'grape-load', new THREE.IcosahedronGeometry(0.18, 0), new THREE.MeshStandardMaterial({color:0x52304d,roughness:0.82}),
+    [{x:9.55,y:0.45},{x:10,y:0.1},{x:10.35,y:0.65},{x:9.9,y:0.9},{x:10.45,y:0.15}], p => {
+      position.set(p.x, 2.69, p.y); rotation.identity(); scale.set(1,1,1);
+    });
   group.userData = { width: 14, length: 17, ridgeHeight: 8.1, unit: 'metre' };
   return group;
 }
