@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 export { generateVineyard, generateVineyardSite, parseSitePolygonJSON } from './layout.mjs';
+export { createGradedSite, createTerrainMesh } from './grade.mjs';
 
 // Art-direction presets only: offsets are illustrative, not cultivar phenology data.
 export const CULTIVARS = Object.freeze({
@@ -100,47 +101,53 @@ function instances(group, name, geometry, material, points, pose) {
   group.add(mesh);
   return mesh;
 }
-function upright(p, y, sx, sy, sz) {
-  position.set(p.x, y, p.y); rotation.identity(); scale.set(sx, sy, sz);
+function sampledHeight(heightAt,x,z) {
+  const y=heightAt(x,z);
+  if(!Number.isFinite(y))throw new RangeError('Terrain height must be finite');
+  return y;
 }
-function between(a, b, height) {
-  const start = new THREE.Vector3(a.x, height, a.y);
-  const end = new THREE.Vector3(b.x, height, b.y);
+function upright(p, y, sx, sy, sz, heightAt) {
+  position.set(p.x, y + sampledHeight(heightAt,p.x,p.y), p.y); rotation.identity(); scale.set(sx, sy, sz);
+}
+function between(a, b, height, heightAt) {
+  const start = new THREE.Vector3(a.x, height + sampledHeight(heightAt,a.x,a.y), a.y);
+  const end = new THREE.Vector3(b.x, height + sampledHeight(heightAt,b.x,b.y), b.y);
   position.copy(start).add(end).multiplyScalar(0.5);
   scale.set(1, start.distanceTo(end), 1);
   rotation.setFromUnitVectors(unit, end.sub(start).normalize());
 }
 /** One reusable row at the absolute parcel coordinates provided by generateVineyard. */
-export function createVineyardRow(row, { season = 'summer', month, cultivar = 'Cabernet Sauvignon' } = {}) {
+export function createVineyardRow(row, { season = 'summer', month, cultivar = 'Cabernet Sauvignon', heightAt = () => 0 } = {}) {
   if (!row || !Array.isArray(row.vines) || !Array.isArray(row.posts) || row.posts.length < 2 || !['summer', 'autumn', 'winter'].includes(season)) throw new RangeError('Invalid vineyard row or season');
   const appearance = month === undefined ? null : resolveVineAppearance({month,cultivar});
   const stage = appearance?.stage || (season === 'winter' ? 'dormant' : season === 'autumn' ? 'autumn' : 'canopy');
   const group = new THREE.Group(); group.name = 'vineyard-row';
-  instances(group, 'posts', postGeometry, wood, row.posts, p => upright(p, 1.25, 1, 1, 1));
+  instances(group, 'posts', postGeometry, wood, row.posts, p => upright(p, 1.25, 1, 1, 1, heightAt));
   const spans = row.posts.slice(1).flatMap((p, i) => [[row.posts[i], p, 1.15], [row.posts[i], p, 1.95]]);
-  instances(group, 'trellis-wires', wireGeometry, wire, spans, ([a, b, h]) => between(a, b, h));
-  instances(group, 'vine-trunks', trunkGeometry, bark, row.vines, p => upright(p, 0.7, 1, 1, 1));
+  instances(group, 'trellis-wires', wireGeometry, wire, spans, ([a, b, h]) => between(a, b, h, heightAt));
+  instances(group, 'vine-trunks', trunkGeometry, bark, row.vines, p => upright(p, 0.7, 1, 1, 1, heightAt));
   // Cordons are real horizontal branches supported at the lower wire.
   const first = row.posts[0], last = row.posts.at(-1);
   const distance = Math.hypot(last.x - first.x, last.y - first.y);
   const direction = { x: (last.x - first.x) / distance, y: (last.y - first.y) / distance };
   const braces = [[first, -1], [last, 1]];
   instances(group, 'end-braces', braceGeometry, wood, braces, ([post, sign]) => {
-    const top = new THREE.Vector3(post.x, 1.85, post.y);
-    const foot = new THREE.Vector3(post.x + direction.x * sign * 2, 0.12, post.y + direction.y * sign * 2);
+    const top = new THREE.Vector3(post.x, 1.85+sampledHeight(heightAt,post.x,post.y), post.y);
+    const fx=post.x + direction.x * sign * 2, fz=post.y + direction.y * sign * 2;
+    const foot = new THREE.Vector3(fx, 0.12+sampledHeight(heightAt,fx,fz), fz);
     position.copy(top).add(foot).multiplyScalar(0.5);
     scale.set(1, top.distanceTo(foot), 1);
     rotation.setFromUnitVectors(unit, top.sub(foot).normalize());
   });
   const branches = row.vines.flatMap(p => [-1, 1].map(sign => [p, { x: p.x + sign * direction.x * 1.5, y: p.y + sign * direction.y * 1.5 }]));
-  instances(group, 'vine-cordons', wireGeometry, bark, branches, ([a, b]) => between(a, b, 1.35));
+  instances(group, 'vine-cordons', wireGeometry, bark, branches, ([a, b]) => between(a, b, 1.35, heightAt));
   const profile = appearance || CULTIVARS[cultivar] || CULTIVARS['Cabernet Sauvignon'];
   if (stage === 'bud') {
     const buds = row.vines.flatMap(p => [-1.1,-0.55,0,0.55,1.1].map((along,j) => ({
       x:p.x+direction.x*along,z:p.y+direction.y*along,y:1.43+(j%2)*0.08
     })));
     instances(group, 'vine-buds', budGeometry, budMaterial, buds, p => {
-      position.set(p.x,p.y,p.z);rotation.identity();scale.set(profile.canopyScale,0.8,profile.canopyScale);
+      position.set(p.x,p.y+sampledHeight(heightAt,p.x,p.z),p.z);rotation.identity();scale.set(profile.canopyScale,0.8,profile.canopyScale);
     });
   }
   if (['canopy','fruit','autumn'].includes(stage)) {
@@ -153,7 +160,7 @@ export function createVineyardRow(row, { season = 'summer', month, cultivar = 'C
       color: stage === 'autumn' ? [0xb56e32, 0x996334, 0xc18b42, 0x846737][(i + j) % 4] : profile.leafColor
     })));
     const leaves = instances(group, 'vine-canopy', canopyGeometry, foliage[stage === 'autumn' ? 'autumn' : 'summer'], lobes, p => {
-      position.set(p.x, p.y, p.z); rotation.identity(); scale.set(0.55 * p.size, 0.36 * p.size, 0.57 * p.size);
+      position.set(p.x, p.y+sampledHeight(heightAt,p.x,p.z), p.z); rotation.identity(); scale.set(0.55 * p.size, 0.36 * p.size, 0.57 * p.size);
     });
     lobes.forEach((p, i) => leaves.setColorAt(i, new THREE.Color(p.color).multiplyScalar(0.86 + (i % 4) * 0.055)));
     leaves.instanceColor.needsUpdate = true;
@@ -165,7 +172,7 @@ export function createVineyardRow(row, { season = 'summer', month, cultivar = 'C
       z: p.y + direction.y * along - direction.x * side * 0.38
     }))));
     instances(group, 'fruit-stems', fruitStemGeometry, bark, bunches, p => {
-      position.set(p.x, 1.46, p.z); rotation.identity(); scale.setScalar(1);
+      position.set(p.x, 1.46+sampledHeight(heightAt,p.x,p.z), p.z); rotation.identity(); scale.setScalar(1);
     });
     const berries = bunches.flatMap((p, bunch) => [[7, 0.055, 1.35], [5, 0.05, 1.29], [3, 0.035, 1.23], [1, 0, 1.17]]
       .flatMap(([count, radius, height]) => Array.from({length:count}, (_, j) => {
@@ -175,7 +182,7 @@ export function createVineyardRow(row, { season = 'summer', month, cultivar = 'C
           z:p.z + direction.y * along - direction.x * across, y:height};
       })));
     instances(group, 'vine-fruit', berryGeometry, fruitMaterials[cultivar], berries, p => {
-      position.set(p.x,p.y,p.z); rotation.identity(); scale.setScalar(profile.canopyScale);
+      position.set(p.x,p.y+sampledHeight(heightAt,p.x,p.z),p.z); rotation.identity(); scale.setScalar(profile.canopyScale);
     });
   }
   group.userData = { vineCount: row.vines.length, postCount: row.posts.length, season, stage, cultivar, month };
@@ -195,10 +202,10 @@ function mesh(group, name, geometry, material, xyz, shadow = true) {
   return item;
 }
 /** Winery with a gabled tiled roof, glazed doors, windows and exterior processing yard. */
-export function createWinery({ x = 0, z = 0, month, cultivar = 'Cabernet Sauvignon' } = {}) {
+export function createWinery({ x = 0, z = 0, month, cultivar = 'Cabernet Sauvignon', heightAt = () => 0 } = {}) {
   if (![x, z].every(Number.isFinite) || !Object.hasOwn(CULTIVARS, cultivar)) throw new RangeError('Winery location or cultivar must be valid');
   const loaded = month === undefined || resolveVineAppearance({month,cultivar}).stage === 'fruit';
-  const group = new THREE.Group(); group.name = 'winery'; group.position.set(x, 0, z);
+  const group = new THREE.Group(); group.name = 'winery'; group.position.set(x, sampledHeight(heightAt,x,z), z);
   mesh(group, 'walls', new THREE.BoxGeometry(14, 5.2, 17), wall, [0, 2.6, 0]);
   // Triangular gables enclose the real pitched roof at both ends.
   const gableShape = new THREE.Shape(); gableShape.moveTo(-7, 0); gableShape.lineTo(7, 0); gableShape.lineTo(0, 2.9); gableShape.closePath();
