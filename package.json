@@ -1,11 +1,14 @@
 {
   "name": "@avioweave/wineries",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
+  "exports": { ".": "./src/index.mjs", "./layout": "./src/layout.mjs" },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs",
     "check": "npm run build && npm test"
-  }
+  },
+  "peerDependencies": { "three": ">=0.170.0" },
+  "devDependencies": { "three": "0.187.0" }
 }

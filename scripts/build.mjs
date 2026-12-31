@@ -1,5 +1,14 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
-mkdirSync(new URL('../docs/', import.meta.url), { recursive: true });
-for (const [from, to] of [['../src/layout.mjs', '../docs/layout.mjs'], ['../icon.svg', '../docs/icon.svg']]) {
+const pairs = [
+  ['../src/layout.mjs', '../docs/layout.mjs'],
+  ['../src/index.mjs', '../docs/index.mjs'],
+  ['../icon.svg', '../docs/icon.svg'],
+  ['../node_modules/three/build/three.module.js', '../docs/vendor/three.module.js'],
+  ['../node_modules/three/build/three.core.js', '../docs/vendor/three.core.js'],
+  ['../node_modules/three/examples/jsm/controls/OrbitControls.js', '../docs/vendor/OrbitControls.js'],
+  ['../node_modules/three/LICENSE', '../docs/vendor/three-LICENSE']
+];
+for (const [from, to] of pairs) {
+  mkdirSync(new URL('.', new URL(to, import.meta.url)), { recursive: true });
   copyFileSync(new URL(from, import.meta.url), new URL(to, import.meta.url));
 }

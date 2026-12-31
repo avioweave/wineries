@@ -5,32 +5,35 @@
 
 Vineyards and wineries for browser flight sims: rows, trellising, the processing/labeling side of winemaking.
 
-**First working slice:** a dependency-free, deterministic vineyard row generator and [interactive parcel planner](https://avioweave.github.io/wineries/). Part of the [AvioWeave](https://github.com/avioweave) family.
+**Working 3D slice:** deterministic vineyard layout plus reusable Three.js groups for trellised vines and a winery building with gabled roof, glazed entrance, barrels and tanks. [Explore the interactive scene](https://avioweave.github.io/wineries/). Part of the [AvioWeave](https://github.com/avioweave) family.
 
 ## Use
 
-Node.js 20+ is sufficient; there are no runtime packages to install.
+Node.js 20+ and Three.js `>=0.170.0` are required for the mesh builders; the layout generator remains dependency-free. `npm install` installs the pinned demo/test version. Three.js is a peer dependency for consumers.
 
 ```sh
-npm run check              # copy runtime assets to docs/ and run tests
+npm install
+npm run check              # mirror source, Three.js runtime, controls and icon into docs/; run tests
 python3 -m http.server 8000 # visit http://localhost:8000/docs/
 ```
 
-Import the geometry generator from `src/layout.mjs` in your own scene (or use `docs/layout.mjs` for the Pages-ready module):
-
 ```js
-import { generateVineyard } from './src/layout.mjs';
+import { generateVineyard, createVineyard, createVineyardRow, createWinery } from '@avioweave/wineries';
 const layout = generateVineyard({
   width: 72, length: 100, rowSpacing: 8, vineSpacing: 5,
   headland: 5, postSpacing: 15, angle: -15,
   origin: { x: 0, y: 0 },
 });
-console.log(layout.rows[0].vines, layout.rows[0].posts, layout.vineCount);
+scene.add(createVineyard(layout, { season: 'summer' })); // 'autumn' or 'winter'
+scene.add(createWinery({ x: 55, z: 0 }));
+// Or compose one row independently: scene.add(createVineyardRow(layout.rows[0]));
 ```
 
-All dimensions and coordinates are metres. A centered rectangle holds equally spaced rows; posts include both row ends, with at most `postSpacing` metres between them. Vines are centered within each row and kept at least half a vine spacing from the row ends. `angle` rotates counterclockwise in degrees; `origin` translates the parcel. Invalid dimensions or more than 50,000 vines/posts throw `RangeError`. Rows contain `center`, `vines`, and `posts` points, each `{ x, y }`. The same input returns the same output. The planner's JSON download includes parameters and geometry. `npm run build` mirrors the source module and favicon into `docs/`; commit the mirrored assets for GitHub Pages (`main:/docs`).
+`createVineyard` and `createVineyardRow` return `THREE.Group` objects with instanced, shadow-ready post, wire, trunk, cordon and optional canopy meshes. `createWinery` returns a separate group with walls, two sloping roof meshes, gables, windows, door and outdoor equipment. Set your renderer's `shadowMap.enabled` and add lights/ground as in `docs/index.html`. Layout `{x,y}` maps to Three.js `{x,0,z}`; the winery location uses `{x,z}` in metres. Layout objects remain plain JSON; use `createVineyard` again after changing a season or layout. Neither builder places terrain, and winery placement is the caller's choice.
 
-This is a conceptual 2D layout, **not** a planting plan. It does not model terrain/slope, soil, access lanes, canopy growth, or building placement.
+All layout dimensions and coordinates are metres. A centered rectangle holds equally spaced rows; posts include both row ends, with at most `postSpacing` metres between them. Vines are centered within each row and kept at least half a vine spacing from the row ends. `angle` rotates counterclockwise in degrees; `origin` translates the parcel. Invalid dimensions or more than 50,000 vines/posts throw `RangeError`. Rows contain `center`, `vines`, and `posts` points, each `{ x, y }`. The same input returns the same output. The demo's JSON download preserves parameters and layout. `npm run build` mirrors source, vendor Three.js (MIT license included), controls and favicon into `docs/` for GitHub Pages (`main:/docs`).
+
+This is a stylized level-ground asset set, **not** a planting or processing engineering specification. There is no terrain/slope, access lane, agronomic clearance or tank process simulation.
 
 ## Scope & what to build next (read this first)
 
@@ -39,16 +42,15 @@ apiaries ask (*"work in apiaries and all the stuff people use for the tools, pro
 meaning the SAME three-part structure applies here: **equipment/tools**, **processing**, and **labeling**,
 not just pretty vineyard rows. The repo name is his own choice, not a placeholder awaiting confirmation.
 
-**What exists today (already built, see "Use" above):** a 2D vineyard row/trellis LAYOUT planner only —
-row spacing, vine spacing, headland, post spacing, angle, exported as geometry. This is the *site-planning*
-piece. **The real remaining scope, by analogy with apiaries' explicit ask:**
+**What exists today (already built, see "Use" above):** the deterministic parcel layout and
+reusable Three.js geometry for real trellis posts and wires, vine trunks and cordons, seasonal canopy,
+a stylized winery building, outdoor barrels and fermentation tanks. The interactive Pages scene renders
+these pieces together. **The remaining scope, by analogy with apiaries' explicit ask:**
 
-1. **Equipment/tools** — trellis posts and wire (already partially covered by the layout's post output,
-   but not yet modeled as real 3D hardware), pruning shears, harvest bins, a tractor/sprayer if relevant to
-   vineyard operations.
-2. **Processing** — the winery building side: crush pad, fermentation tanks, barrel room, bottling line.
-   This is explicitly the piece Lewis named ("the processing/labeling side of winemaking") and it is NOT
-   yet built — the current repo only has the outdoor row layout, no winery building/equipment models at all.
+1. **Equipment/tools** — pruning shears, harvest bins, a tractor/sprayer if relevant to vineyard
+   operations; refine trellis fittings beyond the current posts and straight tension wires.
+2. **Processing** — expand the current exterior pad, tanks and barrels with a crush station,
+   barrel room and bottling line. The present tanks are visual geometry, not a process simulation.
 3. **Labeling** — real label conventions: varietal, vintage, appellation. Lewis explicitly flagged that
    **Virginia has real wineries worth using as honest reference, not guessing at conventions** — so this
    needs actual research into Virginia winery labeling practice, not invented formatting.
