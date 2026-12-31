@@ -33,6 +33,10 @@ test('polygon site clips entire row segments and vine footprints within the head
       assert.ok(inside(p,polygon),`point outside ${JSON.stringify(p)}`);
       assert.ok(edgeDistance(p,polygon)>=input.headland+0.7-1e-5,`footprint violates headland ${JSON.stringify(p)}`);
     }
+    for(const vine of row.vines)for(let i=0;i<24;i++){
+      const a=i*Math.PI/12,p={x:vine.x+1.8*Math.cos(a),y:vine.y+1.8*Math.sin(a)};
+      assert.ok(inside(p,polygon)&&edgeDistance(p,polygon)>=input.headland-1e-5,'whole vine canopy must stay behind headland');
+    }
     for(let i=1;i<row.posts.length;i++)for(let t=0;t<=1;t+=0.025){
       const p={x:row.posts[i-1].x+(row.posts[i].x-row.posts[i-1].x)*t,y:row.posts[i-1].y+(row.posts[i].y-row.posts[i-1].y)*t};
       assert.ok(inside(p,polygon) && edgeDistance(p,polygon)>=input.headland+0.6,`wire outside safe corridor ${JSON.stringify(p)}`);

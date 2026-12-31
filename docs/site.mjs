@@ -2,6 +2,7 @@
 // quarter-metre sampling grid keeps every continuous trellis span inside the
 // buffered polygon, including at concave notches (not merely its endpoints).
 const STEP = 0.25;
+const VINE_RADIUS = 2.1; // cordon (1.5 m) plus largest stylized canopy lobe
 const pointInside = (p, polygon) => {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -78,9 +79,9 @@ export function generateVineyardSite({ polygon, rowSpacing, vineSpacing, postSpa
   const minX = Math.min(...vertices.map(p=>p.x)), maxX = Math.max(...vertices.map(p=>p.x));
   const minY = Math.min(...vertices.map(p=>p.y)), maxY = Math.max(...vertices.map(p=>p.y));
   if ((maxX-minX)/rowSpacing * (maxY-minY)/STEP > 200000) throw new RangeError('Site exceeds scan limit');
-  const safe = (p) => pointInside(p, polygon) && edgeDistance(p, polygon) >= headland + 0.7 + STEP / 2 &&
-    !inRect(p, winery.footprint, 0.8 + STEP) &&
-    !(p.x >= winery.access.from.x - 0.8 - STEP && p.x <= winery.access.to.x + 0.8 + STEP && Math.abs(p.y - winery.access.from.y) <= accessWidth/2 + 0.8 + STEP);
+  const safe = (p) => pointInside(p, polygon) && edgeDistance(p, polygon) >= headland + VINE_RADIUS + STEP / 2 &&
+    !inRect(p, winery.footprint, VINE_RADIUS + STEP) &&
+    !(p.x >= winery.access.from.x - VINE_RADIUS - STEP && p.x <= winery.access.to.x + VINE_RADIUS + STEP && Math.abs(p.y - winery.access.from.y) <= accessWidth/2 + VINE_RADIUS + STEP);
   const rows = [];
   for (let x = minX + rowSpacing / 2; x <= maxX; x += rowSpacing) {
     let start = null, end = null;
