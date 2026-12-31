@@ -32,11 +32,27 @@ All dimensions and coordinates are metres. A centered rectangle holds equally sp
 
 This is a conceptual 2D layout, **not** a planting plan. It does not model terrain/slope, soil, access lanes, canopy growth, or building placement.
 
-## Vision
-- Vineyard rows, trellis systems, seasonal vine states (budbreak through harvest and dormancy),
-  tying into Weather's seasonal system and Surfaces' hillside terrain
-- Winery buildings and processing equipment: crush pad, fermentation tanks, barrel room, bottling
-  line, label design conventions (varietal, vintage, appellation — Virginia has real wineries
-  worth using as honest reference, not guessing at conventions)
+## Scope & what to build next (read this first)
 
-> **Working codename — not yet confirmed by Lewis.**
+**Lewis's own words** (Dec 2026): *"Another set would be wineries"* — said in the same breath as his
+apiaries ask (*"work in apiaries and all the stuff people use for the tools, processing, and labeling"*),
+meaning the SAME three-part structure applies here: **equipment/tools**, **processing**, and **labeling**,
+not just pretty vineyard rows. The repo name is his own choice, not a placeholder awaiting confirmation.
+
+**What exists today (already built, see "Use" above):** a 2D vineyard row/trellis LAYOUT planner only —
+row spacing, vine spacing, headland, post spacing, angle, exported as geometry. This is the *site-planning*
+piece. **The real remaining scope, by analogy with apiaries' explicit ask:**
+
+1. **Equipment/tools** — trellis posts and wire (already partially covered by the layout's post output,
+   but not yet modeled as real 3D hardware), pruning shears, harvest bins, a tractor/sprayer if relevant to
+   vineyard operations.
+2. **Processing** — the winery building side: crush pad, fermentation tanks, barrel room, bottling line.
+   This is explicitly the piece Lewis named ("the processing/labeling side of winemaking") and it is NOT
+   yet built — the current repo only has the outdoor row layout, no winery building/equipment models at all.
+3. **Labeling** — real label conventions: varietal, vintage, appellation. Lewis explicitly flagged that
+   **Virginia has real wineries worth using as honest reference, not guessing at conventions** — so this
+   needs actual research into Virginia winery labeling practice, not invented formatting.
+
+**Seasonal tie-in (secondary, not urgent):** vine states from budbreak through harvest and dormancy,
+tying into Weather's seasonal system and Surfaces' hillside terrain — worth knowing about, not a blocker
+for the equipment/processing/labeling work above.
