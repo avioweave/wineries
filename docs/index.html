@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vineyard row planner · AvioWeave Wineries</title>
+<meta name="description" content="Plan procedural vineyard rows, vines, and trellis posts for browser flight simulations.">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<style>
+:root{font-family:ui-sans-serif,system-ui,sans-serif;color:#e9e8d9;background:#131d18}*{box-sizing:border-box}body{margin:0}header{padding:24px clamp(20px,4vw,60px);display:flex;align-items:center;gap:15px;border-bottom:1px solid #364438}header img{width:42px;height:42px}header strong{font-family:Georgia,serif;font-size:1.3rem;letter-spacing:.02em}header small{display:block;color:#a9bba6;font-size:.72rem;letter-spacing:.17em;text-transform:uppercase;margin-top:4px}main{max-width:1500px;margin:auto;padding:44px clamp(20px,4vw,60px)}.eyebrow{color:#c5ad74;text-transform:uppercase;letter-spacing:.22em;font-size:.7rem;font-weight:700}h1{font:normal clamp(2.4rem,5vw,5rem)/1.06 Georgia,serif;letter-spacing:-.04em;margin:15px 0}p{color:#b3c0b1;line-height:1.55;max-width:640px}.workspace{display:grid;grid-template-columns:minmax(270px,320px) minmax(0,1fr);gap:24px;margin-top:36px}.panel,.drawing{border:1px solid #405344;background:#1b2920;border-radius:14px;overflow:hidden}.panel{padding:26px}h2{font:normal 1.45rem Georgia,serif;margin:0 0 24px}.field{display:block;margin:0 0 23px}.field>span{display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:12px}.field output{color:#d8c18d;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#c1a969;cursor:pointer}select,button{font:inherit;background:#263b2c;color:#ede7d4;border:1px solid #5b715b;border-radius:7px;padding:10px;width:100%;cursor:pointer}button{background:#c1a969;color:#152219;border:0;font-weight:700;margin-top:22px}button:hover{background:#e0c78a}.drawing{display:flex;flex-direction:column}.drawing-head{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:22px 26px;border-bottom:1px solid #405344}.drawing-head h2{margin:0}.drawing-head span{color:#c4bc9a;font-size:.8rem}canvas{width:100%;height:560px;display:block;background:#253326}.legend{display:flex;gap:24px;flex-wrap:wrap;padding:18px 26px;color:#bac7b4;font-size:.8rem}.swatch{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.stats{margin-top:22px;display:flex;gap:24px;flex-wrap:wrap}.stat{border-left:2px solid #bda869;padding-left:14px}.stat b{font:normal 2rem Georgia,serif;display:block}.stat small{text-transform:uppercase;letter-spacing:.13em;color:#a8b4a3}.foot{font-size:.8rem;color:#aeb9a7;margin-top:26px}@media(max-width:850px){.workspace{grid-template-columns:1fr}canvas{height:450px}}@media(max-width:500px){canvas{height:330px}.drawing-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header><img src="./icon.svg" alt="AvioWeave icon"><div><strong>AvioWeave / Wineries</strong><small>Landscape systems · 01</small></div></header>
+<main>
+<div class="eyebrow">Field notes / procedural landscape</div>
+<h1>Shape the vineyard.</h1>
+<p>Set a parcel, then lay out its rows, vine positions, and trellis posts. The plan below is generated from real metre-based coordinates; download the same geometry as JSON for your scene.</p>
+<div class="workspace">
+<section class="panel" aria-label="Layout controls"><h2>Parcel parameters</h2>
+<label class="field"><span>Width <output for="width" id="widthValue"></output></span><input id="width" aria-label="Width" type="range" min="24" max="120" value="72" step="2"></label>
+<label class="field"><span>Length <output for="length" id="lengthValue"></output></span><input id="length" aria-label="Length" type="range" min="40" max="160" value="100" step="2"></label>
+<label class="field"><span>Row spacing <output for="rowSpacing" id="rowSpacingValue"></output></span><input id="rowSpacing" aria-label="Row spacing" type="range" min="3" max="12" value="8" step="1"></label>
+<label class="field"><span>Vine spacing <output for="vineSpacing" id="vineSpacingValue"></output></span><input id="vineSpacing" aria-label="Vine spacing" type="range" min="2" max="8" value="5" step="1"></label>
+<label class="field"><span>Headland <output for="headland" id="headlandValue"></output></span><input id="headland" aria-label="Headland" type="range" min="2" max="12" value="5" step="1"></label>
+<label class="field"><span>Row bearing <output for="angle" id="angleValue"></output></span><input id="angle" aria-label="Row bearing" type="range" min="-90" max="90" value="-15" step="5"></label>
+<label class="field"><span>Season</span><select id="season"><option value="summer">Summer / canopy</option><option value="autumn">Autumn / harvest</option><option value="winter">Winter / dormant</option></select></label>
+<button id="download" type="button">Download layout JSON ↓</button>
+</section>
+<section class="drawing" aria-label="Vineyard plan"><div class="drawing-head"><h2>Plan view</h2><span id="parcelLabel"></span></div><canvas id="plan" role="img" aria-label="Generated plan of vineyard rows, vines, and trellis posts"></canvas><div class="legend"><span><i class="swatch" style="background:#d6bd7a"></i>trellis line</span><span><i class="swatch" style="background:#8db977"></i>vines</span><span><i class="swatch" style="background:#e7d9ac"></i>posts</span></div></section>
+</div>
+<div class="stats"><div class="stat"><b id="rowsCount">—</b><small>Rows</small></div><div class="stat"><b id="vinesCount">—</b><small>Vines</small></div><div class="stat"><b id="postsCount">—</b><small>Trellis posts</small></div></div>
+<p class="foot">Concept layout, not a planting or engineering specification. Coordinates are metres in a parcel-centered plane; row bearing rotates counterclockwise. No terrain, slope, access lanes, or agronomic clearance model yet.</p>
+</main>
+<script type="module">
+import { generateVineyard } from './layout.mjs';
+const ids = ['width','length','rowSpacing','vineSpacing','headland','angle'];
+const fields = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+const canvas = document.getElementById('plan');
+const ctx = canvas.getContext('2d');
+let layout, parameters;
+function render() {
+  parameters = Object.fromEntries(ids.map(id => [id, Number(fields[id].value)]));
+  parameters.postSpacing = 15;
+  for (const id of ids) document.getElementById(`${id}Value`).textContent = `${fields[id].value}${id === 'angle' ? '°' : ' m'}`;
+  layout = generateVineyard(parameters);
+  document.getElementById('rowsCount').textContent = layout.rows.length;
+  document.getElementById('vinesCount').textContent = layout.vineCount;
+  document.getElementById('postsCount').textContent = layout.rows.reduce((total, row) => total + row.posts.length, 0);
+  document.getElementById('parcelLabel').textContent = `${parameters.width} × ${parameters.length} m · ${Math.abs(parameters.angle)}° ${parameters.angle < 0 ? 'CW' : 'CCW'}`;
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(rect.width * dpr); canvas.height = Math.round(rect.height * dpr);
+  ctx.scale(dpr, dpr);
+  const w = rect.width, h = rect.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#253326'; ctx.fillRect(0, 0, w, h);
+  const scale = Math.min((w - 100) / Math.hypot(parameters.width, parameters.length), (h - 90) / Math.hypot(parameters.width, parameters.length)) * 1.28;
+  const project = p => ({ x: w / 2 + p.x * scale, y: h / 2 - p.y * scale });
+  ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(-parameters.angle * Math.PI / 180);
+  ctx.strokeStyle = '#638069'; ctx.lineWidth = 1; ctx.setLineDash([5, 5]);
+  ctx.strokeRect(-parameters.width * scale / 2, -parameters.length * scale / 2, parameters.width * scale, parameters.length * scale);
+  ctx.restore();
+  const season = document.getElementById('season').value;
+  const vineColor = { summer: '#8db977', autumn: '#d8a465', winter: '#927e6a' }[season];
+  for (const row of layout.rows) {
+    ctx.beginPath(); row.posts.forEach((post, i) => { const p = project(post); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+    ctx.strokeStyle = '#d6bd7a'; ctx.lineWidth = 1.5; ctx.setLineDash([]); ctx.stroke();
+    for (const vine of row.vines) { const p = project(vine); ctx.beginPath(); ctx.arc(p.x, p.y, season === 'winter' ? 2.1 : 3.5, 0, Math.PI * 2); ctx.fillStyle = vineColor; ctx.fill(); }
+    for (const post of row.posts) { const p = project(post); ctx.fillStyle = '#e7d9ac'; ctx.fillRect(p.x - 2.5, p.y - 2.5, 5, 5); }
+  }
+}
+for (const field of Object.values(fields)) field.addEventListener('input', render);
+document.getElementById('season').addEventListener('change', render);
+window.addEventListener('resize', render);
+document.getElementById('download').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify({ parameters, ...layout }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob); const link = document.createElement('a');
+  link.href = url; link.download = 'vineyard-layout.json'; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+render();
+</script>
+</body></html>
