@@ -3,6 +3,27 @@
 // buffered polygon, including at concave notches (not merely its endpoints).
 const STEP = 0.25;
 const VINE_RADIUS = 2.1; // cordon (1.5 m) plus largest stylized canopy lobe
+export function parseSitePolygonJSON(text) {
+  let raw;
+  try { raw = JSON.parse(text); }
+  catch (error) { throw new SyntaxError(`Invalid polygon JSON: ${error.message}`); }
+  if (!Array.isArray(raw) || raw.length < 3) throw new RangeError('Polygon JSON needs at least three vertices');
+  const points = raw.map(p => Array.isArray(p) ? {x:p[0],y:p[1]} : {x:p?.x,y:p?.y});
+  if (points.some(p => typeof p.x !== 'number' || typeof p.y !== 'number' || !Number.isFinite(p.x) || !Number.isFinite(p.y)))
+    throw new RangeError('Polygon vertices must have finite numeric x and y coordinates');
+  if (points.length > 3 && points[0].x === points.at(-1).x && points[0].y === points.at(-1).y) points.pop();
+  if (points.length < 3) throw new RangeError('Polygon JSON needs at least three distinct vertices');
+  return points;
+}
+const segmentsIntersect = (a,b,c,d) => {
+  const cross = (p,q,r) => (q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+  const abC=cross(a,b,c),abD=cross(a,b,d),cdA=cross(c,d,a),cdB=cross(c,d,b);
+  const on = (p,q,r) => r.x>=Math.min(p.x,q.x)-1e-9 && r.x<=Math.max(p.x,q.x)+1e-9 &&
+    r.y>=Math.min(p.y,q.y)-1e-9 && r.y<=Math.max(p.y,q.y)+1e-9;
+  return (abC*abD<0 && cdA*cdB<0) ||
+    (Math.abs(abC)<1e-9 && on(a,b,c)) || (Math.abs(abD)<1e-9 && on(a,b,d)) ||
+    (Math.abs(cdA)<1e-9 && on(c,d,a)) || (Math.abs(cdB)<1e-9 && on(c,d,b));
+};
 const pointInside = (p, polygon) => {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -70,7 +91,13 @@ export function generateVineyardSite({ polygon, rowSpacing, vineSpacing, postSpa
       [rowSpacing, vineSpacing, postSpacing, accessWidth].some(n => !Number.isFinite(n) || n <= 0) ||
       !Number.isFinite(headland) || headland < 0 || !Number.isFinite(angle)) throw new RangeError('Invalid polygon site dimensions');
   const area = polygon.reduce((n, p, i) => n + p.x * polygon[(i + 1) % polygon.length].y - p.y * polygon[(i + 1) % polygon.length].x, 0) / 2;
-  if (Math.abs(area) < 1 || polygon.some((p,i) => Math.hypot(p.x-polygon[(i+1)%polygon.length].x,p.y-polygon[(i+1)%polygon.length].y)<1e-6)) throw new RangeError('Polygon must have nonzero area and edges');
+  if (polygon.some((p,i) => Math.hypot(p.x-polygon[(i+1)%polygon.length].x,p.y-polygon[(i+1)%polygon.length].y)<1e-6)) throw new RangeError('Polygon edges must have nonzero length');
+  for(let i=0;i<polygon.length;i++)for(let j=i+2;j<polygon.length;j++){
+    if(i===0 && j===polygon.length-1) continue;
+    if(segmentsIntersect(polygon[i],polygon[(i+1)%polygon.length],polygon[j],polygon[(j+1)%polygon.length]))
+      throw new RangeError('Polygon boundary edges intersect');
+  }
+  if (Math.abs(area) < 1) throw new RangeError('Polygon must have nonzero area');
   const winery = placeWinery(polygon, accessWidth);
   const radians = angle * Math.PI / 180, c = Math.cos(radians), s = Math.sin(radians);
   const local = p => ({ x: p.x * c + p.y * s, y: -p.x * s + p.y * c });

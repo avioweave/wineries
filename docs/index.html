@@ -2,16 +2,17 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3D vineyard & winery · AvioWeave Wineries</title><meta name="description" content="Reusable Three.js vineyard and winery assets in a live metre-based scene."><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <style>
-:root{font-family:system-ui,sans-serif;color:#ebe9da;background:#15231b}*{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;gap:14px;padding:18px 4vw;border-bottom:1px solid #435447}header img{width:42px}header strong{font:1.4rem Georgia,serif}header small{display:block;color:#b7c7ac;letter-spacing:.14em;text-transform:uppercase;font-size:.7rem}main{max-width:1500px;margin:auto;padding:34px 4vw}.eyebrow{color:#d5bd81;text-transform:uppercase;letter-spacing:.2em;font-size:.75rem}h1{font:normal clamp(2.3rem,5vw,4.2rem) Georgia,serif;margin:12px 0}p{color:#b7c6b5;line-height:1.5;max-width:760px}.workspace{display:grid;grid-template-columns:minmax(260px,300px) minmax(0,1fr);gap:22px;margin-top:30px}.panel,.drawing{background:#203126;border:1px solid #506353;border-radius:14px;overflow:hidden}.panel{padding:22px}h2{font:normal 1.4rem Georgia,serif;margin:0 0 20px}.field{display:block;margin:0 0 17px}.field>span{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:8px}.field output{color:#dfca97}input[type=range]{width:100%;accent-color:#d1ad69}select,button{font:inherit;color:#eee9d6;background:#344a35;border:1px solid #718674;border-radius:7px;padding:9px;cursor:pointer}select,.panel button{width:100%}.panel button{background:#cfaf6d;color:#1b2b20;font-weight:700;margin-top:14px;border:0}.drawing-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 22px}.drawing-head h2{margin:0}.drawing-head span{font-size:.8rem;color:#d7ca9f}canvas{display:block;width:100%;height:570px;touch-action:none;background:#9cc1bd}.views{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:12px 18px}.views button{width:auto}.views span{margin-left:auto;color:#bdcbbb;font-size:.78rem}.stats{display:flex;gap:28px;margin:22px 0}.stat{border-left:2px solid #d1ad69;padding-left:12px}.stat b{font:2rem Georgia,serif;display:block}.stat small{font-size:.75rem;color:#bbcbb8;text-transform:uppercase}.foot{font-size:.8rem}@media(max-width:850px){.workspace{grid-template-columns:1fr}canvas{height:480px}}@media(max-width:500px){canvas{height:350px}.drawing-head{display:block}.stats{gap:12px;flex-wrap:wrap}}
+:root{font-family:system-ui,sans-serif;color:#ebe9da;background:#15231b}*{box-sizing:border-box}body{margin:0}header{display:flex;align-items:center;gap:14px;padding:18px 4vw;border-bottom:1px solid #435447}header img{width:42px}header strong{font:1.4rem Georgia,serif}header small{display:block;color:#b7c7ac;letter-spacing:.14em;text-transform:uppercase;font-size:.7rem}main{max-width:1500px;margin:auto;padding:34px 4vw}.eyebrow{color:#d5bd81;text-transform:uppercase;letter-spacing:.2em;font-size:.75rem}h1{font:normal clamp(2.3rem,5vw,4.2rem) Georgia,serif;margin:12px 0}p{color:#b7c6b5;line-height:1.5;max-width:760px}.workspace{display:grid;grid-template-columns:minmax(260px,300px) minmax(0,1fr);gap:22px;margin-top:30px}.panel,.drawing{background:#203126;border:1px solid #506353;border-radius:14px;overflow:hidden}.panel{padding:22px}h2{font:normal 1.4rem Georgia,serif;margin:0 0 20px}.field{display:block;margin:0 0 17px}.field>span{display:flex;justify-content:space-between;font-size:.84rem;margin-bottom:8px}.field output{color:#dfca97}input[type=range]{width:100%;accent-color:#d1ad69}select,button,textarea{font:inherit;color:#eee9d6;background:#344a35;border:1px solid #718674;border-radius:7px;padding:9px}select,button{cursor:pointer}textarea{width:100%;min-height:150px;resize:vertical;font:0.78rem ui-monospace,monospace;line-height:1.45}#polygonEditor[hidden]{display:none}#siteError{color:#ffb7a9;font-size:.85rem;margin:8px 0}#siteError:empty{display:none}input:disabled{opacity:.45}.panel button:disabled{opacity:.45;cursor:not-allowed}select,.panel button{width:100%}.panel button{background:#cfaf6d;color:#1b2b20;font-weight:700;margin-top:14px;border:0}.drawing-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px 22px}.drawing-head h2{margin:0}.drawing-head span{font-size:.8rem;color:#d7ca9f}canvas{display:block;width:100%;height:570px;touch-action:none;background:#9cc1bd}.views{display:flex;gap:9px;align-items:center;flex-wrap:wrap;padding:12px 18px}.views button{width:auto}.views span{margin-left:auto;color:#bdcbbb;font-size:.78rem}.stats{display:flex;gap:28px;margin:22px 0}.stat{border-left:2px solid #d1ad69;padding-left:12px}.stat b{font:2rem Georgia,serif;display:block}.stat small{font-size:.75rem;color:#bbcbb8;text-transform:uppercase}.foot{font-size:.8rem}@media(max-width:850px){.workspace{grid-template-columns:1fr}canvas{height:480px}}@media(max-width:500px){canvas{height:350px}.drawing-head{display:block}.stats{gap:12px;flex-wrap:wrap}}
 </style><script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/controls/OrbitControls.js":"./vendor/OrbitControls.js"}}</script></head><body>
 <header><img src="./icon.svg" alt="AvioWeave icon"><div><strong>AvioWeave / Wineries</strong><small>Landscape systems · 3D assets</small></div></header>
 <main><div class="eyebrow">Procedural landscape / Three.js</div><h1>Shape the vineyard.</h1><p>Explore spatial trellises, vines and a winery with a pitched roof and outdoor processing yard. Drag to orbit, scroll to zoom. Download the unchanged metre-based coordinate layout as JSON.</p>
 <div class="workspace"><section class="panel" aria-label="Layout controls"><h2>Parcel parameters</h2>
-<label class="field"><span>Parcel shape</span><select id="parcelShape"><option value="rectangle">Rectangular</option><option value="irregular">Irregular polygon</option></select></label>
+<label class="field"><span>Parcel shape</span><select id="parcelShape"><option value="rectangle">Rectangular</option><option value="irregular">Irregular polygon</option><option value="custom">Custom JSON vertices</option></select></label>
+<div id="polygonEditor" hidden><label class="field" for="polygonJson"><span>Polygon vertices · metres (x, y)</span><textarea id="polygonJson" spellcheck="false" aria-describedby="polygonHelp siteError"></textarea></label><p id="polygonHelp" class="foot">Ordered boundary vertices as [{"x":-50,"y":-55}, ...] or [[-50,-55], ...]. No crossing edges; repeat of the first vertex at the end is optional. Winery and access must fit inside.</p></div><p id="siteError" role="alert" aria-live="polite"></p>
 <label class="field"><span>Width <output id="widthValue"></output></span><input id="width" aria-label="Width" type="range" min="24" max="120" value="72" step="2"></label>
 <label class="field"><span>Length <output id="lengthValue"></output></span><input id="length" aria-label="Length" type="range" min="40" max="160" value="100" step="2"></label>
-<label class="field"><span>Row spacing <output id="rowSpacingValue"></output></span><input id="rowSpacing" aria-label="Row spacing" type="range" min="3" max="12" value="8" step="1"></label>
-<label class="field"><span>Vine spacing <output id="vineSpacingValue"></output></span><input id="vineSpacing" aria-label="Vine spacing" type="range" min="2" max="8" value="5" step="1"></label>
+<label class="field"><span>Row spacing <output id="rowSpacingValue"></output></span><input id="rowSpacing" aria-label="Row spacing" type="range" min="3" max="12" value="3" step="1"></label>
+<label class="field"><span>Vine spacing <output id="vineSpacingValue"></output></span><input id="vineSpacing" aria-label="Vine spacing" type="range" min="2" max="8" value="2" step="1"></label>
 <label class="field"><span>Headland <output id="headlandValue"></output></span><input id="headland" aria-label="Headland" type="range" min="2" max="12" value="5" step="1"></label>
 <label class="field"><span>Row bearing <output id="angleValue"></output></span><input id="angle" aria-label="Row bearing" type="range" min="-90" max="90" value="-15" step="5"></label>
 <label class="field"><span>Month · northern hemisphere <output id="monthValue">August</output></span><input id="month" aria-label="Month" type="range" min="1" max="12" value="8" step="1"></label>
@@ -21,7 +22,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { generateVineyard, generateVineyardSite } from './layout.mjs';
+import { generateVineyard, generateVineyardSite, parseSitePolygonJSON } from './layout.mjs';
 import { createVineyard, createWinery, resolveVineAppearance } from './index.mjs';
 const ids=['width','length','rowSpacing','vineSpacing','headland','angle'];
 const fields=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
@@ -32,7 +33,7 @@ scene.add(new THREE.HemisphereLight(0xd9e9fa,0x43543a,2.1));
 const sun=new THREE.DirectionalLight(0xffe7b8,2.7);sun.position.set(-40,90,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:1,far:260});sun.shadow.bias=-0.0004;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(350,350),new THREE.MeshStandardMaterial({color:0x667d56,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-0.13;ground.receiveShadow=true;scene.add(ground);
 const camera=new THREE.PerspectiveCamera(45,1,0.1,500);const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.maxDistance=280;controls.minDistance=18;controls.maxPolarAngle=Math.PI/2-0.02;
-let layout,parameters,vineyard,winery,parcelGraphic,currentView='quarter';
+let layout,parameters,vineyard,winery,parcelGraphic,currentView='quarter',siteCenter={x:0,y:0},siteReach=120;
 const samplePolygon=[{x:-50,y:-55},{x:40,y:-50},{x:55,y:-15},{x:52,y:42},{x:16,y:48},{x:12,y:24},{x:-15,y:48},{x:-45,y:43}];
 function drawParcel(poly,access){
   const group=new THREE.Group(), shape=new THREE.Shape();
@@ -43,38 +44,58 @@ function drawParcel(poly,access){
   if(access){const length=access.to.x-access.from.x;const lane=new THREE.Mesh(new THREE.BoxGeometry(length,0.055,access.width),new THREE.MeshStandardMaterial({color:0xb7a98b,roughness:1}));lane.position.set((access.from.x+access.to.x)/2,-0.025,access.from.y);lane.receiveShadow=true;group.add(lane);}
   scene.add(group);return group;
 }
-function view(name){currentView=name;const reach=Math.max(parameters.width,parameters.length)*1.24;controls.target.set(parameters.width/5,0,0);if(name==='vine'){
-  const p=layout.rows[Math.floor(layout.rows.length*.35)]?.center || {x:0,y:0};
+function view(name){currentView=name;const reach=siteReach;controls.target.set(siteCenter.x,0,siteCenter.y);if(name==='vine'){
+  const p=layout?.rows[Math.floor(layout.rows.length*.35)]?.center || siteCenter;
   controls.target.set(p.x,1,p.y);camera.position.set(p.x+17,9,p.y+22);
-}else if(name==='close'){controls.target.set(winery.position.x+5,2,1);camera.position.set(winery.position.x+31,19,34);}else if(name==='top')camera.position.set(parameters.width/5,reach,0.01);else if(name==='side')camera.position.set(reach*.42,19,reach*.78);else camera.position.set(reach*.62,reach*.55,reach*.72);controls.update();}
-function render(){parameters=Object.fromEntries(ids.map(id=>[id,Number(fields[id].value)]));parameters.postSpacing=15;
-parameters.month=Number(document.getElementById('month').value);parameters.cultivar=document.getElementById('cultivar').value;
-const appearance=resolveVineAppearance({month:parameters.month,cultivar:parameters.cultivar});
+}else if(name==='close' && winery){controls.target.set(winery.position.x+5,2,winery.position.z+1);camera.position.set(winery.position.x+31,19,winery.position.z+34);}else if(name==='top')camera.position.set(siteCenter.x,reach,siteCenter.y+0.01);else if(name==='side')camera.position.set(siteCenter.x+reach*.42,19,siteCenter.y+reach*.78);else camera.position.set(siteCenter.x+reach*.62,reach*.55,siteCenter.y+reach*.72);controls.update();}
+function render(){const nextParameters=Object.fromEntries(ids.map(id=>[id,Number(fields[id].value)]));nextParameters.postSpacing=15;
+nextParameters.month=Number(document.getElementById('month').value);nextParameters.cultivar=document.getElementById('cultivar').value;
+const appearance=resolveVineAppearance({month:nextParameters.month,cultivar:nextParameters.cultivar});
 const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
-document.getElementById('monthValue').textContent=`${monthNames[parameters.month-1]} · ${appearance.stage}`;
+document.getElementById('monthValue').textContent=`${monthNames[nextParameters.month-1]} · ${appearance.stage}`;
 for(const id of ids)document.getElementById(`${id}Value`).textContent=`${fields[id].value}${id==='angle'?'°':' m'}`;
-const irregular=document.getElementById('parcelShape').value==='irregular';
-const polygon=irregular?samplePolygon.map(p=>({x:p.x*parameters.width/105,y:p.y*parameters.length/103})):[{x:-parameters.width/2,y:-parameters.length/2},{x:parameters.width/2,y:-parameters.length/2},{x:parameters.width/2,y:parameters.length/2},{x:-parameters.width/2,y:parameters.length/2}];
-layout=irregular?generateVineyardSite({polygon,rowSpacing:parameters.rowSpacing,vineSpacing:parameters.vineSpacing,postSpacing:parameters.postSpacing,headland:parameters.headland,angle:parameters.angle,accessWidth:4}):generateVineyard(parameters);
+const mode=document.getElementById('parcelShape').value,irregular=mode!=='rectangle';
+if(mode==='custom'){delete nextParameters.width;delete nextParameters.length;}
+let polygon,nextLayout;
+try {
+  polygon=mode==='custom'?parseSitePolygonJSON(document.getElementById('polygonJson').value):mode==='irregular'?samplePolygon.map(p=>({x:p.x*nextParameters.width/105,y:p.y*nextParameters.length/103})):[{x:-nextParameters.width/2,y:-nextParameters.length/2},{x:nextParameters.width/2,y:-nextParameters.length/2},{x:nextParameters.width/2,y:nextParameters.length/2},{x:-nextParameters.width/2,y:nextParameters.length/2}];
+  nextLayout=irregular?generateVineyardSite({polygon,rowSpacing:nextParameters.rowSpacing,vineSpacing:nextParameters.vineSpacing,postSpacing:nextParameters.postSpacing,headland:nextParameters.headland,angle:nextParameters.angle,accessWidth:4}):generateVineyard(nextParameters);
+} catch(error) {
+  document.getElementById('siteError').textContent=`${error.message}${layout?' · Showing last valid scene until corrected.':''}`;
+  document.getElementById('download').disabled=true;
+  return;
+}
+document.getElementById('siteError').textContent='';document.getElementById('download').disabled=false;
+parameters=nextParameters;layout=nextLayout;
 if(vineyard)scene.remove(vineyard);if(winery)scene.remove(winery);
 if(parcelGraphic){scene.remove(parcelGraphic);parcelGraphic.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}
 parcelGraphic=drawParcel(layout.polygon || polygon,layout.winery?.access);
 vineyard=createVineyard(layout,{month:parameters.month,cultivar:parameters.cultivar});scene.add(vineyard);
 winery=createWinery(irregular?{x:layout.winery.x,z:layout.winery.z}:{x:parameters.width/2+14,z:0});scene.add(winery);
-document.getElementById('rowsCount').textContent=layout.rows.length;document.getElementById('vinesCount').textContent=layout.vineCount;document.getElementById('postsCount').textContent=layout.rows.reduce((n,r)=>n+r.posts.length,0);document.getElementById('parcelLabel').textContent=`${parameters.width} × ${parameters.length} m · ${parameters.angle}°`;view(currentView);}
+const xs=polygon.map(p=>p.x),ys=polygon.map(p=>p.y),minX=Math.min(...xs),parcelMaxX=Math.max(...xs),maxX=Math.max(parcelMaxX,irregular?-Infinity:parameters.width/2+30),minY=Math.min(...ys),maxY=Math.max(...ys);
+siteCenter={x:(minX+maxX)/2,y:(minY+maxY)/2};siteReach=Math.max(maxX-minX,maxY-minY)*1.24;
+const dimensionLabel=mode==='rectangle'?`${parameters.width} × ${parameters.length} m`:mode==='custom'?'Custom parcel':`${Math.round(parcelMaxX-minX)} × ${Math.round(maxY-minY)} m`;
+document.getElementById('rowsCount').textContent=layout.rows.length;document.getElementById('vinesCount').textContent=layout.vineCount;document.getElementById('postsCount').textContent=layout.rows.reduce((n,r)=>n+r.posts.length,0);document.getElementById('parcelLabel').textContent=`${dimensionLabel} · ${parameters.angle}°`;view(currentView);}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 for(const field of Object.values(fields))field.addEventListener('input',render);
 document.getElementById('parcelShape').addEventListener('change',()=>{
-  const irregular=document.getElementById('parcelShape').value==='irregular';
+  const mode=document.getElementById('parcelShape').value,irregular=mode==='irregular',custom=mode==='custom';
+  document.getElementById('polygonEditor').hidden=!custom;
+  fields.width.disabled=custom;fields.length.disabled=custom;
   fields.width.min=irregular?'80':'24';fields.length.min=irregular?'80':'40';
   if(irregular){fields.width.value=Math.max(Number(fields.width.value),100);fields.length.value=Math.max(Number(fields.length.value),110);}
   render();
 });
+let editTimer;document.getElementById('polygonJson').addEventListener('input',()=>{clearTimeout(editTimer);editTimer=setTimeout(render,250);});
 document.getElementById('month').addEventListener('input',render);document.getElementById('cultivar').addEventListener('change',render);for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>view(button.dataset.view));
 document.getElementById('download').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({parameters,...layout},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='vineyard-layout.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 const query=new URLSearchParams(location.search);
+document.getElementById('polygonJson').value=query.get('polygon') ?? JSON.stringify(samplePolygon,null,2);
 if(query.get('parcel')==='irregular'){
   document.getElementById('parcelShape').value='irregular';fields.width.min='80';fields.length.min='80';fields.width.value='100';fields.length.value='110';
+}else if(query.get('parcel')==='custom'){
+  document.getElementById('parcelShape').value='custom';document.getElementById('polygonEditor').hidden=false;
+  fields.width.disabled=true;fields.length.disabled=true;
 }
 if(Number.isInteger(Number(query.get('month')))&&Number(query.get('month'))>=1&&Number(query.get('month'))<=12)document.getElementById('month').value=query.get('month');
 if([...document.querySelector('#cultivar').options].some(o=>o.value===query.get('cultivar')))document.getElementById('cultivar').value=query.get('cultivar');

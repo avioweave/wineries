@@ -10,7 +10,7 @@ test('Pages demo exposes an orbitable Three.js scene, spacing controls and local
   assert.match(html, /createWinery\(/);
   assert.match(html, /shadowMap\.enabled\s*=\s*true/);
   assert.match(html, /data-view="close"/);
-  assert.match(html, /if\(name==='close'\)/);
+  assert.match(html, /if\(name==='close' && winery\)/);
   assert.match(html, /winery\.position\.x/);
   assert.match(html, /location\.hash\.slice\(1\)/);
   assert.match(html, /else if\(name==='side'\)camera\.position\.set\([^;]*reach[^;]*reach/);
@@ -29,6 +29,23 @@ test('demo selects an irregular site and places winery from reserved footprint',
   assert.match(html, /winery\.x/);
   assert.match(html, /layout\.polygon/);
   assert.match(html, /URLSearchParams\(location\.search\)/);
+});
+
+test('demo accepts custom polygon JSON and reports parsing or placement failures in the page',()=>{
+  const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+  assert.match(html,/option value="custom"/);
+  assert.match(html,/id="polygonJson"/);
+  assert.match(html,/id="siteError"[^>]*role="alert"/);
+  assert.match(html,/parseSitePolygonJSON\(/);
+  assert.match(html,/siteError'\)\.textContent/);
+  assert.match(html,/download'\)\.disabled/);
+});
+
+test('demo defaults to dense metre-scale row and vine spacing',()=>{
+  const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+  assert.match(html,/id="rowSpacing"[^>]*value="3"/);
+  assert.match(html,/id="vineSpacing"[^>]*value="2"/);
+  assert.match(html,/mode==='rectangle'\?`\$\{parameters\.width\} × \$\{parameters\.length\} m`/);
 });
 
 test('demo month and cultivar controls drive 3D vine meshes', () => {

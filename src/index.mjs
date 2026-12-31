@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-export { generateVineyard, generateVineyardSite } from './layout.mjs';
+export { generateVineyard, generateVineyardSite, parseSitePolygonJSON } from './layout.mjs';
 
 // Art-direction presets only: offsets are illustrative, not cultivar phenology data.
 export const CULTIVARS = Object.freeze({

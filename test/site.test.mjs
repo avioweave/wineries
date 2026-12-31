@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { generateVineyard, generateVineyardSite } from '../src/layout.mjs';
+import { generateVineyard, generateVineyardSite, parseSitePolygonJSON } from '../src/layout.mjs';
 
 const polygon = [
   {x:-50,y:-55},{x:40,y:-50},{x:55,y:-15},{x:52,y:42},
@@ -55,6 +55,21 @@ test('winery footprint and access corridor remain inside parcel and clear of vin
     assert.ok(!inRect(p,footprint,0.8),'plant or post overlaps winery');
     assert.ok(!(p.x>=access.from.x-0.8 && p.x<=access.to.x+0.8 && Math.abs(p.y-access.from.y)<=access.width/2+0.8),'plant or post blocks access');
   }
+});
+
+test('rejects self-intersecting nonadjacent polygon edges but keeps concave rings legal',()=>{
+  const crossing=[...polygon];crossing[5]={x:0,y:-70};
+  assert.throws(()=>generateVineyardSite({...input,polygon:crossing}),/intersect/i);
+  assert.throws(()=>generateVineyardSite({...input,polygon:[{x:0,y:0},{x:50,y:50},{x:0,y:50},{x:50,y:0}]}),/intersect/i);
+  assert.throws(()=>generateVineyardSite({...input,polygon:[{x:0,y:0},{x:50,y:0},{x:50,y:50},{x:0,y:50},{x:30,y:0}]}),/intersect/i);
+  assert.ok(generateVineyardSite(input).vineCount>0);
+});
+
+test('custom JSON accepts object or coordinate-pair vertices and removes a closing duplicate',()=>{
+  assert.deepEqual(parseSitePolygonJSON(JSON.stringify(polygon)),polygon);
+  assert.deepEqual(parseSitePolygonJSON(JSON.stringify([...polygon.map(p=>[p.x,p.y]),[polygon[0].x,polygon[0].y]])),polygon);
+  assert.throws(()=>parseSitePolygonJSON('not json'),/invalid polygon JSON/i);
+  assert.throws(()=>parseSitePolygonJSON(JSON.stringify([{x:0,y:0},{x:1,y:'bad'},{x:2,y:2}])),/finite/i);
 });
 
 test('legacy rectangular layout API remains unchanged',()=>{
