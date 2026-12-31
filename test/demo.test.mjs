@@ -21,3 +21,12 @@ test('Pages demo exposes an orbitable Three.js scene, spacing controls and local
   assert.match(html, /from '\.\/layout\.mjs'/);
   assert.match(html, /href="\.\/icon\.svg"/);
 });
+
+test('demo selects an irregular site and places winery from reserved footprint', () => {
+  const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="parcelShape"/);
+  assert.match(html, /generateVineyardSite\(/);
+  assert.match(html, /winery\.x/);
+  assert.match(html, /layout\.polygon/);
+  assert.match(html, /URLSearchParams\(location\.search\)/);
+});

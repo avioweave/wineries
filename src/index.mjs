@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-export { generateVineyard } from './layout.mjs';
+export { generateVineyard, generateVineyardSite } from './layout.mjs';
 
 // World coordinates are metres: layout {x,y} maps to THREE {x,0,z}.
 function woodGrainTexture() {

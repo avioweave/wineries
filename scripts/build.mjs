@@ -1,6 +1,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 const pairs = [
   ['../src/layout.mjs', '../docs/layout.mjs'],
+  ['../src/site.mjs', '../docs/site.mjs'],
   ['../src/index.mjs', '../docs/index.mjs'],
   ['../icon.svg', '../docs/icon.svg'],
   ['../node_modules/three/build/three.module.js', '../docs/vendor/three.module.js'],

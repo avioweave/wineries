@@ -1,0 +1,108 @@
+// Plan in the same metre-based {x,y} plane as generateVineyard. A conservative
+// quarter-metre sampling grid keeps every continuous trellis span inside the
+// buffered polygon, including at concave notches (not merely its endpoints).
+const STEP = 0.25;
+const pointInside = (p, polygon) => {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i], b = polygon[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+};
+const edgeDistance = (p, polygon) => {
+  let min = Infinity;
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+    min = Math.min(min, Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
+  }
+  return min;
+};
+const inRect = (p, r, padding = 0) => p.x >= r.minX - padding && p.x <= r.maxX + padding && p.y >= r.minY - padding && p.y <= r.maxY + padding;
+const intervalsAtY = (polygon, y) => {
+  const hits = [];
+  for (let i = 0; i < polygon.length; i++) {
+    const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+    if ((a.y > y) !== (b.y > y)) hits.push(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
+  }
+  return hits.sort((a, b) => a - b);
+};
+function placeWinery(polygon, accessWidth) {
+  const ys = [0]; for (let k = 1; k <= 12; k++) ys.push(-k * 5, k * 5);
+  for (const y of ys) {
+    const hits = intervalsAtY(polygon, y);
+    for (let k = hits.length - 2; k >= 0; k -= 2) {
+      const boundary = hits[k + 1];
+      for (let retreat = 0; retreat <= 12; retreat += 2) {
+        const x = boundary - 23 - retreat;
+        const footprint = { minX: x - 8, maxX: x + 16, minY: y - 10, maxY: y + 10 };
+        const access = { from: { x: footprint.maxX, y }, to: { x: boundary - 0.55, y }, width: accessWidth };
+        if (access.to.x <= access.from.x + 1) continue;
+        let valid = true;
+        for (let px = footprint.minX; px <= footprint.maxX + STEP / 2 && valid; px += STEP) {
+          for (const py of [footprint.minY, footprint.maxY]) {
+            const p = { x: px, y: py };
+            if (!pointInside(p, polygon) || edgeDistance(p, polygon) < 0.4) valid = false;
+          }
+        }
+        for (let py = footprint.minY; py <= footprint.maxY + STEP / 2 && valid; py += STEP) {
+          for (const px of [footprint.minX, footprint.maxX]) {
+            const p = { x: px, y: py };
+            if (!pointInside(p, polygon) || edgeDistance(p, polygon) < 0.4) valid = false;
+          }
+        }
+        for (let px = access.from.x; px <= access.to.x && valid; px += STEP) {
+          for (const py of [y - accessWidth / 2, y + accessWidth / 2]) if (!pointInside({x:px,y:py}, polygon)) valid = false;
+        }
+        if (valid) return { x, z: y, footprint, access };
+      }
+    }
+  }
+  throw new RangeError('No winery footprint and access lane fit inside the site');
+}
+
+/** Irregular simple polygon site; rows/points share generateVineyard's coordinate contract. */
+export function generateVineyardSite({ polygon, rowSpacing, vineSpacing, postSpacing = 12, headland = 3, angle = 0, accessWidth = 4 } = {}) {
+  if (!Array.isArray(polygon) || polygon.length < 3 || polygon.some(p => !Number.isFinite(p?.x) || !Number.isFinite(p?.y)) ||
+      [rowSpacing, vineSpacing, postSpacing, accessWidth].some(n => !Number.isFinite(n) || n <= 0) ||
+      !Number.isFinite(headland) || headland < 0 || !Number.isFinite(angle)) throw new RangeError('Invalid polygon site dimensions');
+  const area = polygon.reduce((n, p, i) => n + p.x * polygon[(i + 1) % polygon.length].y - p.y * polygon[(i + 1) % polygon.length].x, 0) / 2;
+  if (Math.abs(area) < 1 || polygon.some((p,i) => Math.hypot(p.x-polygon[(i+1)%polygon.length].x,p.y-polygon[(i+1)%polygon.length].y)<1e-6)) throw new RangeError('Polygon must have nonzero area and edges');
+  const winery = placeWinery(polygon, accessWidth);
+  const radians = angle * Math.PI / 180, c = Math.cos(radians), s = Math.sin(radians);
+  const local = p => ({ x: p.x * c + p.y * s, y: -p.x * s + p.y * c });
+  const world = (x, y) => ({ x: x * c - y * s, y: x * s + y * c });
+  const vertices = polygon.map(local);
+  const minX = Math.min(...vertices.map(p=>p.x)), maxX = Math.max(...vertices.map(p=>p.x));
+  const minY = Math.min(...vertices.map(p=>p.y)), maxY = Math.max(...vertices.map(p=>p.y));
+  if ((maxX-minX)/rowSpacing * (maxY-minY)/STEP > 200000) throw new RangeError('Site exceeds scan limit');
+  const safe = (p) => pointInside(p, polygon) && edgeDistance(p, polygon) >= headland + 0.7 + STEP / 2 &&
+    !inRect(p, winery.footprint, 0.8 + STEP) &&
+    !(p.x >= winery.access.from.x - 0.8 - STEP && p.x <= winery.access.to.x + 0.8 + STEP && Math.abs(p.y - winery.access.from.y) <= accessWidth/2 + 0.8 + STEP);
+  const rows = [];
+  for (let x = minX + rowSpacing / 2; x <= maxX; x += rowSpacing) {
+    let start = null, end = null;
+    const flush = () => {
+      if (start === null || end - start < vineSpacing) { start = null; return; }
+      const vines = [];
+      for (let y = start + vineSpacing / 2; y <= end - vineSpacing / 2 + 1e-7; y += vineSpacing) vines.push(world(x,y));
+      if (!vines.length) { start = null; return; }
+      const n = Math.ceil((end-start)/postSpacing);
+      const posts = Array.from({length:n+1},(_,i)=>world(x,start+(end-start)*i/n));
+      rows.push({ center:world(x,(start+end)/2), vines, posts });
+      start = null;
+    };
+    const count = Math.ceil((maxY-minY)/STEP);
+    for (let i=0; i<=count; i++) {
+      const y = minY + i * STEP;
+      if (safe(world(x,y))) { if (start === null) start = y; end = y; }
+      else if (start !== null) flush();
+    }
+    if (start !== null) flush();
+  }
+  const vineCount = rows.reduce((n,row)=>n+row.vines.length,0);
+  if (vineCount > 50000 || rows.reduce((n,row)=>n+row.posts.length,0)>50000) throw new RangeError('Site exceeds point limit');
+  return { rows, vineCount, polygon:polygon.map(p=>({x:p.x,y:p.y})), winery };
+}

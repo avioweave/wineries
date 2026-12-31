@@ -1,3 +1,5 @@
+export { generateVineyardSite } from './site.mjs';
+
 // Dimensions are metres. The parcel is centered on origin; rows run along its length.
 export function generateVineyard({ width, length, rowSpacing, vineSpacing, headland = 0, postSpacing = 12, angle = 0, origin = { x: 0, y: 0 } }) {
   const positive = [width, length, rowSpacing, vineSpacing, postSpacing];
