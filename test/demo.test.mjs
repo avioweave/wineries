@@ -31,6 +31,14 @@ test('demo selects an irregular site and places winery from reserved footprint',
   assert.match(html, /URLSearchParams\(location\.search\)/);
 });
 
+test('demo treats its rectangular parcel as the entire estate, including winery and access',()=>{
+  const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
+  assert.match(html,/nextLayout=generateVineyardSite\(\{polygon,/);
+  assert.match(html,/winery=createWinery\(\{x:layout\.winery\.x,z:layout\.winery\.z\}\)/);
+  assert.match(html,/drawParcel\(layout\.polygon,layout\.winery\.access\)/);
+  assert.doesNotMatch(html,/parameters\.width\/2\+14/, 'winery cannot be placed outside the parcel');
+});
+
 test('demo accepts custom polygon JSON and reports parsing or placement failures in the page',()=>{
   const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
   assert.match(html,/option value="custom"/);
@@ -54,6 +62,9 @@ test('demo month and cultivar controls drive 3D vine meshes', () => {
   assert.match(html, /id="cultivar"/);
   assert.match(html, /data-view="vine"/);
   assert.match(html, /if\(name==='vine'\)/);
+  assert.match(html, /controls\.minDistance\s*=\s*3/);
+  assert.match(html, /\.vines\[Math\.floor\([^\]]+\)\]/, 'close view aims at an individual vine');
+  assert.match(html, /camera\.position\.set\(p\.x\+5,3\.2,p\.y\+7\)/, 'close view is within a few metres of fruit');
   for(const name of ['Cabernet Sauvignon','Chardonnay','Pinot Noir','Riesling']) assert.match(html,new RegExp(name));
   assert.match(html, /createVineyard\(layout,\{month:[^}]*cultivar:/);
 });

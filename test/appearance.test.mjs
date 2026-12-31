@@ -42,6 +42,34 @@ test('four cultivar presets vary fruit and leaf form/tint and stylized shoulder 
   }
 });
 
+test('fruiting vines carry small tapered grape bunches on both sides of the trellis',()=>{
+  const group=createVineyardRow(row,{month:8,cultivar:'Chardonnay'});
+  const berries=group.getObjectByName('vine-fruit');
+  const stems=group.getObjectByName('fruit-stems');
+  assert.ok(berries?.isInstancedMesh && stems?.isInstancedMesh);
+  assert.ok(berries.geometry.parameters.radius <= 0.05, 'individual grapes must not be plum-sized');
+  assert.equal(stems.count,row.vines.length*4, 'two bunch positions on both faces of each vine');
+  assert.ok(berries.count >= row.vines.length*48, 'each bunch is a cluster, not six large beads');
+  const a=row.posts[0],b=row.posts.at(-1),dx=(b.x-a.x)/Math.hypot(b.x-a.x,b.y-a.y),dy=(b.y-a.y)/Math.hypot(b.x-a.x,b.y-a.y);
+  const grape=new THREE.Matrix4(), pos=new THREE.Vector3(), first=row.vines[0];
+  const bunches=[[],[],[],[]];
+  for(let i=0;i<berries.count/row.vines.length;i++){
+    berries.getMatrixAt(i,grape);pos.setFromMatrixPosition(grape);
+    const along=(pos.x-first.x)*dx+(pos.z-first.y)*dy;
+    const cross=(pos.x-first.x)*dy-(pos.z-first.y)*dx;
+    bunches[(along<0?0:2)+(cross<0?0:1)].push({y:pos.y,cross});
+    assert.ok(pos.y>0.9 && pos.y<1.55);
+  }
+  for(const bunch of bunches){
+    assert.ok(bunch.length>=12);
+    const top=bunch.filter(p=>p.y>1.33), bottom=bunch.filter(p=>p.y<1.2);
+    assert.ok(top.length>bottom.length && bottom.length>0, 'bunch narrows towards its hanging tip');
+    assert.ok(Math.min(...bunch.map(p=>p.y))>1.14, 'grapes form a compact hanging bunch, not a bead chain');
+  }
+  const bounds=new THREE.Box3().setFromObject(berries);
+  assert.ok(bounds.min.y>0.8 && bounds.max.y<1.65);
+});
+
 test('every month resolves to an explicit and deterministic visual stage',()=>{
   for(let month=1;month<=12;month++){
     const first=resolveVineAppearance({month,cultivar:'Riesling'});

@@ -75,7 +75,8 @@ const foliage = {
 const fruitMaterials = Object.fromEntries(Object.entries(CULTIVARS).map(([name, profile]) => [name,
   new THREE.MeshStandardMaterial({ color: profile.fruitColor, roughness: 0.72 })]));
 const budMaterial = new THREE.MeshStandardMaterial({color:0xb5dc4e,roughness:0.85});
-const berryGeometry = new THREE.SphereGeometry(0.13, 6, 5);
+const berryGeometry = new THREE.SphereGeometry(0.038, 7, 6);
+const fruitStemGeometry = new THREE.CylinderGeometry(0.009, 0.012, 0.16, 5);
 const budGeometry = new THREE.IcosahedronGeometry(0.27, 0);
 const postGeometry = new THREE.CylinderGeometry(0.15, 0.19, 2.5, 8);
 const braceGeometry = new THREE.CylinderGeometry(0.085, 0.1, 1, 8);
@@ -158,11 +159,23 @@ export function createVineyardRow(row, { season = 'summer', month, cultivar = 'C
     leaves.instanceColor.needsUpdate = true;
   }
   if (stage === 'fruit') {
-    const berries = row.vines.flatMap(p => [-0.85,0.85].flatMap(along => [
-      [-0.17,1.26], [0,1.26], [0.17,1.26], [-0.09,1.04], [0.09,1.04], [0,0.84]
-    ].map(([offset,height]) => ({x:p.x+direction.x*along+direction.y*offset,z:p.y+direction.y*along-direction.x*offset,y:height}))));
+    // Small conical bunches hang under both faces of the fruiting wire.
+    const bunches = row.vines.flatMap(p => [-0.8, 0.8].flatMap(along => [-1, 1].map(side => ({
+      x: p.x + direction.x * along + direction.y * side * 0.38,
+      z: p.y + direction.y * along - direction.x * side * 0.38
+    }))));
+    instances(group, 'fruit-stems', fruitStemGeometry, bark, bunches, p => {
+      position.set(p.x, 1.46, p.z); rotation.identity(); scale.setScalar(1);
+    });
+    const berries = bunches.flatMap((p, bunch) => [[7, 0.055, 1.35], [5, 0.05, 1.29], [3, 0.035, 1.23], [1, 0, 1.17]]
+      .flatMap(([count, radius, height]) => Array.from({length:count}, (_, j) => {
+        const theta = 2 * Math.PI * (j / count + (bunch % 3) / 9);
+        const along = radius * Math.cos(theta), across = radius * Math.sin(theta);
+        return {x:p.x + direction.x * along + direction.y * across,
+          z:p.z + direction.y * along - direction.x * across, y:height};
+      })));
     instances(group, 'vine-fruit', berryGeometry, fruitMaterials[cultivar], berries, p => {
-      position.set(p.x,p.y,p.z);rotation.identity();scale.setScalar(profile.canopyScale);
+      position.set(p.x,p.y,p.z); rotation.identity(); scale.setScalar(profile.canopyScale);
     });
   }
   group.userData = { vineCount: row.vines.length, postCount: row.posts.length, season, stage, cultivar, month };

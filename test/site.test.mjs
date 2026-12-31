@@ -57,6 +57,20 @@ test('winery footprint and access corridor remain inside parcel and clear of vin
   }
 });
 
+test('rectangular estate keeps the whole winery, yard, and continuous access inside its outline',()=>{
+  const rectangle=[{x:-36,y:-50},{x:36,y:-50},{x:36,y:50},{x:-36,y:50}];
+  const site=generateVineyardSite({polygon:rectangle,rowSpacing:3,vineSpacing:2,headland:5,angle:-15,postSpacing:15});
+  const {footprint,access,x,z}=site.winery;
+  assert.ok(site.vineCount>0);
+  assert.ok(footprint.minX<=x-8 && footprint.maxX>=x+16);
+  assert.ok(footprint.minY<=z-10 && footprint.maxY>=z+10);
+  for(let px=footprint.minX;px<=footprint.maxX;px+=0.25)for(const py of [footprint.minY,footprint.maxY]) assert.ok(inside({x:px,y:py},rectangle));
+  for(let py=footprint.minY;py<=footprint.maxY;py+=0.25)for(const px of [footprint.minX,footprint.maxX]) assert.ok(inside({x:px,y:py},rectangle));
+  for(let px=access.from.x;px<=access.to.x;px+=0.25)for(const py of [z-access.width/2,z+access.width/2]) assert.ok(inside({x:px,y:py},rectangle));
+  assert.equal(access.from.x,footprint.maxX);
+  for(const row of site.rows)for(const p of row.vines) assert.ok(!inRect(p,footprint,2.1));
+});
+
 test('rejects self-intersecting nonadjacent polygon edges but keeps concave rings legal',()=>{
   const crossing=[...polygon];crossing[5]={x:0,y:-70};
   assert.throws(()=>generateVineyardSite({...input,polygon:crossing}),/intersect/i);

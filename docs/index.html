@@ -9,7 +9,7 @@
 <div class="workspace"><section class="panel" aria-label="Layout controls"><h2>Parcel parameters</h2>
 <label class="field"><span>Parcel shape</span><select id="parcelShape"><option value="rectangle">Rectangular</option><option value="irregular">Irregular polygon</option><option value="custom">Custom JSON vertices</option></select></label>
 <div id="polygonEditor" hidden><label class="field" for="polygonJson"><span>Polygon vertices · metres (x, y)</span><textarea id="polygonJson" spellcheck="false" aria-describedby="polygonHelp siteError"></textarea></label><p id="polygonHelp" class="foot">Ordered boundary vertices as [{"x":-50,"y":-55}, ...] or [[-50,-55], ...]. No crossing edges; repeat of the first vertex at the end is optional. Winery and access must fit inside.</p></div><p id="siteError" role="alert" aria-live="polite"></p>
-<label class="field"><span>Width <output id="widthValue"></output></span><input id="width" aria-label="Width" type="range" min="24" max="120" value="72" step="2"></label>
+<label class="field"><span>Width <output id="widthValue"></output></span><input id="width" aria-label="Width" type="range" min="40" max="120" value="72" step="2"></label>
 <label class="field"><span>Length <output id="lengthValue"></output></span><input id="length" aria-label="Length" type="range" min="40" max="160" value="100" step="2"></label>
 <label class="field"><span>Row spacing <output id="rowSpacingValue"></output></span><input id="rowSpacing" aria-label="Row spacing" type="range" min="3" max="12" value="3" step="1"></label>
 <label class="field"><span>Vine spacing <output id="vineSpacingValue"></output></span><input id="vineSpacing" aria-label="Vine spacing" type="range" min="2" max="8" value="2" step="1"></label>
@@ -18,7 +18,7 @@
 <label class="field"><span>Month · northern hemisphere <output id="monthValue">August</output></span><input id="month" aria-label="Month" type="range" min="1" max="12" value="8" step="1"></label>
 <label class="field"><span>Grape cultivar · stylized</span><select id="cultivar"><option>Cabernet Sauvignon</option><option>Chardonnay</option><option>Pinot Noir</option><option>Riesling</option></select></label><button id="download" type="button">Download layout JSON ↓</button></section>
 <section class="drawing" aria-label="3D vineyard and winery"><div class="drawing-head"><h2>Vineyard & winery scene</h2><span id="parcelLabel"></span></div><canvas id="scene" aria-label="Interactive 3D vineyard and winery"></canvas><div class="views"><button data-view="quarter">Quarter</button><button data-view="top">Top</button><button data-view="side">Side</button><button data-view="close">Winery close</button><button data-view="vine">Vines close</button><span>Drag · orbit &nbsp; Scroll · zoom</span></div></section></div>
-<div class="stats"><div class="stat"><b id="rowsCount">—</b><small>Rows</small></div><div class="stat"><b id="vinesCount">—</b><small>Vines</small></div><div class="stat"><b id="postsCount">—</b><small>Trellis posts</small></div></div><p class="foot">Stylized level-ground concept; no slope, agronomic clearance or tank process model. Polygon mode reserves a winery footprint and straight access corridor. Month/cultivar appearance is illustrative, not phenology or planting advice.</p></main>
+<div class="stats"><div class="stat"><b id="rowsCount">—</b><small>Rows</small></div><div class="stat"><b id="vinesCount">—</b><small>Vines</small></div><div class="stat"><b id="postsCount">—</b><small>Trellis posts</small></div></div><p class="foot">Stylized level-ground concept; no slope, agronomic clearance or tank process model. Every parcel mode reserves a winery footprint and straight access corridor. Month/cultivar appearance is illustrative, not phenology or planting advice.</p></main>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -32,7 +32,7 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0xaac8c9);scene.f
 scene.add(new THREE.HemisphereLight(0xd9e9fa,0x43543a,2.1));
 const sun=new THREE.DirectionalLight(0xffe7b8,2.7);sun.position.set(-40,90,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:1,far:260});sun.shadow.bias=-0.0004;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(350,350),new THREE.MeshStandardMaterial({color:0x667d56,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-0.13;ground.receiveShadow=true;scene.add(ground);
-const camera=new THREE.PerspectiveCamera(45,1,0.1,500);const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.maxDistance=280;controls.minDistance=18;controls.maxPolarAngle=Math.PI/2-0.02;
+const camera=new THREE.PerspectiveCamera(45,1,0.1,500);const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.maxDistance=280;controls.minDistance=3;controls.maxPolarAngle=Math.PI/2-0.02;
 let layout,parameters,vineyard,winery,parcelGraphic,currentView='quarter',siteCenter={x:0,y:0},siteReach=120;
 const samplePolygon=[{x:-50,y:-55},{x:40,y:-50},{x:55,y:-15},{x:52,y:42},{x:16,y:48},{x:12,y:24},{x:-15,y:48},{x:-45,y:43}];
 function drawParcel(poly,access){
@@ -45,8 +45,9 @@ function drawParcel(poly,access){
   scene.add(group);return group;
 }
 function view(name){currentView=name;const reach=siteReach;controls.target.set(siteCenter.x,0,siteCenter.y);if(name==='vine'){
-  const p=layout?.rows[Math.floor(layout.rows.length*.35)]?.center || siteCenter;
-  controls.target.set(p.x,1,p.y);camera.position.set(p.x+17,9,p.y+22);
+  const r=layout?.rows[Math.floor(layout.rows.length*.35)];
+  const p=r?.vines[Math.floor(r.vines.length/2)] || siteCenter;
+  controls.target.set(p.x,1.3,p.y);camera.position.set(p.x+5,3.2,p.y+7);
 }else if(name==='close' && winery){controls.target.set(winery.position.x+5,2,winery.position.z+1);camera.position.set(winery.position.x+31,19,winery.position.z+34);}else if(name==='top')camera.position.set(siteCenter.x,reach,siteCenter.y+0.01);else if(name==='side')camera.position.set(siteCenter.x+reach*.42,19,siteCenter.y+reach*.78);else camera.position.set(siteCenter.x+reach*.62,reach*.55,siteCenter.y+reach*.72);controls.update();}
 function render(){const nextParameters=Object.fromEntries(ids.map(id=>[id,Number(fields[id].value)]));nextParameters.postSpacing=15;
 nextParameters.month=Number(document.getElementById('month').value);nextParameters.cultivar=document.getElementById('cultivar').value;
@@ -54,12 +55,12 @@ const appearance=resolveVineAppearance({month:nextParameters.month,cultivar:next
 const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
 document.getElementById('monthValue').textContent=`${monthNames[nextParameters.month-1]} · ${appearance.stage}`;
 for(const id of ids)document.getElementById(`${id}Value`).textContent=`${fields[id].value}${id==='angle'?'°':' m'}`;
-const mode=document.getElementById('parcelShape').value,irregular=mode!=='rectangle';
+const mode=document.getElementById('parcelShape').value;
 if(mode==='custom'){delete nextParameters.width;delete nextParameters.length;}
 let polygon,nextLayout;
 try {
   polygon=mode==='custom'?parseSitePolygonJSON(document.getElementById('polygonJson').value):mode==='irregular'?samplePolygon.map(p=>({x:p.x*nextParameters.width/105,y:p.y*nextParameters.length/103})):[{x:-nextParameters.width/2,y:-nextParameters.length/2},{x:nextParameters.width/2,y:-nextParameters.length/2},{x:nextParameters.width/2,y:nextParameters.length/2},{x:-nextParameters.width/2,y:nextParameters.length/2}];
-  nextLayout=irregular?generateVineyardSite({polygon,rowSpacing:nextParameters.rowSpacing,vineSpacing:nextParameters.vineSpacing,postSpacing:nextParameters.postSpacing,headland:nextParameters.headland,angle:nextParameters.angle,accessWidth:4}):generateVineyard(nextParameters);
+  nextLayout=generateVineyardSite({polygon,rowSpacing:nextParameters.rowSpacing,vineSpacing:nextParameters.vineSpacing,postSpacing:nextParameters.postSpacing,headland:nextParameters.headland,angle:nextParameters.angle,accessWidth:4});
 } catch(error) {
   document.getElementById('siteError').textContent=`${error.message}${layout?' · Showing last valid scene until corrected.':''}`;
   document.getElementById('download').disabled=true;
@@ -69,12 +70,12 @@ document.getElementById('siteError').textContent='';document.getElementById('dow
 parameters=nextParameters;layout=nextLayout;
 if(vineyard)scene.remove(vineyard);if(winery)scene.remove(winery);
 if(parcelGraphic){scene.remove(parcelGraphic);parcelGraphic.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}
-parcelGraphic=drawParcel(layout.polygon || polygon,layout.winery?.access);
+parcelGraphic=drawParcel(layout.polygon,layout.winery.access);
 vineyard=createVineyard(layout,{month:parameters.month,cultivar:parameters.cultivar});scene.add(vineyard);
-winery=createWinery(irregular?{x:layout.winery.x,z:layout.winery.z}:{x:parameters.width/2+14,z:0});scene.add(winery);
-const xs=polygon.map(p=>p.x),ys=polygon.map(p=>p.y),minX=Math.min(...xs),parcelMaxX=Math.max(...xs),maxX=Math.max(parcelMaxX,irregular?-Infinity:parameters.width/2+30),minY=Math.min(...ys),maxY=Math.max(...ys);
+winery=createWinery({x:layout.winery.x,z:layout.winery.z});scene.add(winery);
+const xs=polygon.map(p=>p.x),ys=polygon.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
 siteCenter={x:(minX+maxX)/2,y:(minY+maxY)/2};siteReach=Math.max(maxX-minX,maxY-minY)*1.24;
-const dimensionLabel=mode==='rectangle'?`${parameters.width} × ${parameters.length} m`:mode==='custom'?'Custom parcel':`${Math.round(parcelMaxX-minX)} × ${Math.round(maxY-minY)} m`;
+const dimensionLabel=mode==='rectangle'?`${parameters.width} × ${parameters.length} m`:mode==='custom'?'Custom parcel':`${Math.round(maxX-minX)} × ${Math.round(maxY-minY)} m`;
 document.getElementById('rowsCount').textContent=layout.rows.length;document.getElementById('vinesCount').textContent=layout.vineCount;document.getElementById('postsCount').textContent=layout.rows.reduce((n,r)=>n+r.posts.length,0);document.getElementById('parcelLabel').textContent=`${dimensionLabel} · ${parameters.angle}°`;view(currentView);}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
 for(const field of Object.values(fields))field.addEventListener('input',render);
@@ -82,7 +83,7 @@ document.getElementById('parcelShape').addEventListener('change',()=>{
   const mode=document.getElementById('parcelShape').value,irregular=mode==='irregular',custom=mode==='custom';
   document.getElementById('polygonEditor').hidden=!custom;
   fields.width.disabled=custom;fields.length.disabled=custom;
-  fields.width.min=irregular?'80':'24';fields.length.min=irregular?'80':'40';
+  fields.width.min=irregular?'80':'40';fields.length.min=irregular?'80':'40';
   if(irregular){fields.width.value=Math.max(Number(fields.width.value),100);fields.length.value=Math.max(Number(fields.length.value),110);}
   render();
 });
