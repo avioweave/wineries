@@ -61,6 +61,70 @@ test('winery has solid pitched roof, glazed entrance and attached processing equ
   assert.deepEqual(createWinery({ x: 42, z: 4 }).children.map(o=>o.position.toArray()), winery.children.map(o=>o.position.toArray()));
 });
 
+test('processing yard has a supported intake conveyor feeding the hopper and crusher', () => {
+  const winery=createWinery();
+  const pad=new THREE.Box3().setFromObject(winery.getObjectByName('processing-pad'));
+  const bin=winery.getObjectByName('intake-bin');
+  const belt=winery.getObjectByName('conveyor-belt');
+  const rails=winery.getObjectByName('conveyor-rails');
+  const legs=winery.getObjectByName('conveyor-legs');
+  const crusher=winery.getObjectByName('crusher-housing');
+  const hopper=new THREE.Box3().setFromObject(winery.getObjectByName('crush-hopper'));
+  assert.ok(bin?.isGroup && belt?.isMesh && rails?.isGroup && legs?.isInstancedMesh && crusher?.isMesh);
+  winery.updateMatrixWorld(true);
+  for(const object of [bin,belt,rails,legs,crusher]) {
+    const bounds=new THREE.Box3().setFromObject(object);
+    assert.ok(bounds.min.x>=pad.min.x-0.1 && bounds.max.x<=pad.max.x+0.1,`${object.name} leaves processing pad x`);
+    assert.ok(bounds.min.z>=pad.min.z-0.1 && bounds.max.z<=pad.max.z+0.1,`${object.name} leaves processing pad z`);
+  }
+  const intake=new THREE.Box3().setFromObject(bin), conveyor=new THREE.Box3().setFromObject(belt), crush=new THREE.Box3().setFromObject(crusher);
+  assert.ok(intake.min.z>hopper.max.z && conveyor.max.z>=intake.min.z-0.3);
+  const grapes=winery.getObjectByName('intake-grapes');
+  assert.ok(grapes?.isInstancedMesh && grapes.count>=18);
+  const grapeBounds=new THREE.Box3().setFromObject(grapes);
+  assert.ok(grapeBounds.max.y>0.9 && grapeBounds.max.y<intake.max.y+0.05, 'open intake visibly holds grapes below its rim');
+  assert.ok(conveyor.min.z<hopper.max.z && conveyor.max.y>=hopper.min.y);
+  assert.ok(crush.max.y>=hopper.min.y-0.15 && crush.min.y<1);
+});
+
+test('crush outlet connects through a pump to a fermentation tank within the yard',()=>{
+  const winery=createWinery({x:24,z:-8}); winery.updateMatrixWorld(true);
+  const pipe=winery.getObjectByName('transfer-line'), pump=winery.getObjectByName('transfer-pump');
+  const crusher=winery.getObjectByName('crusher-housing'), tanks=winery.getObjectByName('tanks');
+  assert.ok(pipe?.isGroup && pipe.children.length>=3 && pump?.isGroup);
+  assert.ok(pipe.children.every(part=>part.isMesh && part.geometry.attributes.position.array.every(Number.isFinite)));
+  const pipeBounds=new THREE.Box3().setFromObject(pipe), pad=new THREE.Box3().setFromObject(winery.getObjectByName('processing-pad'));
+  assert.ok(pipeBounds.min.x>=pad.min.x && pipeBounds.max.x<=pad.max.x);
+  assert.ok(pipeBounds.min.z>=pad.min.z && pipeBounds.max.z<=pad.max.z);
+  const outlet=new THREE.Box3().setFromObject(pipe.getObjectByName('crusher-outlet'));
+  const inlet=new THREE.Box3().setFromObject(pipe.getObjectByName('tank-feed'));
+  assert.ok(outlet.intersectsBox(new THREE.Box3().setFromObject(crusher)), 'outlet starts at crusher');
+  assert.ok(inlet.intersectsBox(new THREE.Box3().setFromObject(tanks)), 'pipe terminates at tank shell');
+  assert.ok(new THREE.Box3().setFromObject(pump).intersectsBox(pipeBounds), 'pump joins transfer route');
+});
+
+test('yard intake uses the selected visual cultivar without changing the winery placement API',()=>{
+  for(const cultivar of ['Cabernet Sauvignon','Chardonnay','Pinot Noir','Riesling']){
+    const winery=createWinery({x:24,z:-8,cultivar});
+    assert.equal(winery.position.x,24);assert.equal(winery.position.z,-8);
+    assert.equal(winery.getObjectByName('intake-grapes').material.color.getHex(),
+      winery.getObjectByName('grape-load').material.color.getHex());
+  }
+  assert.notEqual(createWinery({cultivar:'Chardonnay'}).getObjectByName('intake-grapes').material.color.getHex(),
+    createWinery({cultivar:'Pinot Noir'}).getObjectByName('intake-grapes').material.color.getHex());
+  assert.throws(()=>createWinery({cultivar:'toString'}),RangeError);
+});
+
+test('yard crop load follows illustrative month while equipment remains year-round',()=>{
+  for(const month of [1,8,10]){
+    const winery=createWinery({month,cultivar:'Riesling'});
+    const fruit=month===8;
+    assert.equal(!!winery.getObjectByName('intake-grapes'),fruit);
+    assert.equal(!!winery.getObjectByName('grape-load'),fruit);
+    for(const name of ['intake-bin','conveyor-belt','crusher-housing','transfer-line','tanks']) assert.ok(winery.getObjectByName(name),name);
+  }
+});
+
 test('winery has textured roof, anchored crush equipment and fitted tank hoops', () => {
   const winery = createWinery({ x: 42, z: 4 });
   assert.ok(winery.getObjectByName('roof-left').material.map?.isDataTexture);

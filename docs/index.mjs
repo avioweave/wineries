@@ -195,8 +195,9 @@ function mesh(group, name, geometry, material, xyz, shadow = true) {
   return item;
 }
 /** Winery with a gabled tiled roof, glazed doors, windows and exterior processing yard. */
-export function createWinery({ x = 0, z = 0 } = {}) {
-  if (![x, z].every(Number.isFinite)) throw new RangeError('Winery location must be finite');
+export function createWinery({ x = 0, z = 0, month, cultivar = 'Cabernet Sauvignon' } = {}) {
+  if (![x, z].every(Number.isFinite) || !Object.hasOwn(CULTIVARS, cultivar)) throw new RangeError('Winery location or cultivar must be valid');
+  const loaded = month === undefined || resolveVineAppearance({month,cultivar}).stage === 'fruit';
   const group = new THREE.Group(); group.name = 'winery'; group.position.set(x, 0, z);
   mesh(group, 'walls', new THREE.BoxGeometry(14, 5.2, 17), wall, [0, 2.6, 0]);
   // Triangular gables enclose the real pitched roof at both ends.
@@ -243,10 +244,49 @@ export function createWinery({ x = 0, z = 0 } = {}) {
     position.set(p.x, 0.82, p.y); rotation.identity(); scale.set(1,1,1);
   });
   mesh(group, 'hopper-crossbar', new THREE.BoxGeometry(1.55, 0.14, 0.16), steel, [10, 1.52, 0.6]);
-  instances(group, 'grape-load', new THREE.IcosahedronGeometry(0.18, 0), new THREE.MeshStandardMaterial({color:0x52304d,roughness:0.82}),
+  if (loaded) instances(group, 'grape-load', new THREE.IcosahedronGeometry(0.18, 0), fruitMaterials[cultivar],
     [{x:9.55,y:0.45},{x:10,y:0.1},{x:10.35,y:0.65},{x:9.9,y:0.9},{x:10.45,y:0.15}], p => {
       position.set(p.x, 2.69, p.y); rotation.identity(); scale.set(1,1,1);
     });
+  // An open intake bin feeds a raised, guarded belt into the crush hopper.
+  const intake = new THREE.Group(); intake.name = 'intake-bin'; group.add(intake);
+  const binMetal = new THREE.MeshStandardMaterial({color:0x47605a,metalness:0.35,roughness:0.56});
+  mesh(intake,'bin-floor',new THREE.BoxGeometry(1.45,0.09,1.25),binMetal,[13.35,0.44,4.15]);
+  for (const side of [-1,1]) mesh(intake,`bin-side-${side}`,new THREE.BoxGeometry(0.09,0.6,1.3),binMetal,[13.35+side*0.7,0.77,4.15]);
+  mesh(intake,'bin-back',new THREE.BoxGeometry(1.45,0.6,0.09),binMetal,[13.35,0.77,4.8]);
+  const intakeGrapes = Array.from({length:18},(_,i)=>({
+    x:12.89+(i%6)*0.18, y:0.85+(i%2)*0.08, z:4.0+Math.floor(i/6)*0.22
+  }));
+  if (loaded) instances(intake,'intake-grapes',new THREE.IcosahedronGeometry(0.09,0),fruitMaterials[cultivar],intakeGrapes,p=>{
+    position.set(p.x,p.y,p.z);rotation.identity();scale.setScalar(1);
+  });
+  const start=new THREE.Vector3(13.2,0.87,3.78), end=new THREE.Vector3(10.72,2.45,1.0);
+  const conveyor=new THREE.Group(); conveyor.name='intake-conveyor'; conveyor.position.copy(start).add(end).multiplyScalar(0.5);
+  const run=end.clone().sub(start); conveyor.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),run.clone().normalize()); group.add(conveyor);
+  mesh(conveyor,'conveyor-belt',new THREE.BoxGeometry(0.82,0.1,run.length()),
+    new THREE.MeshStandardMaterial({color:0x353b37,roughness:0.95}),[0,0,0]);
+  const rails=new THREE.Group();rails.name='conveyor-rails';conveyor.add(rails);
+  for(const side of [-1,1]) mesh(rails,`belt-guard-${side}`,new THREE.BoxGeometry(0.07,0.3,run.length()),steel,[side*0.45,0.19,0]);
+  const legs=[{x:13.2,y:3.78,h:0.82},{x:11.65,y:2.02,h:1.8}];
+  instances(group,'conveyor-legs',new THREE.CylinderGeometry(0.045,0.06,1,6),steel,legs,p=>{
+    position.set(p.x,p.h/2,p.y);rotation.identity();scale.set(1,p.h,1);
+  });
+  mesh(group,'crusher-housing',new THREE.CylinderGeometry(0.83,0.72,0.96,16),steel,[10,0.97,0.6]);
+  mesh(group,'crusher-drive',new THREE.CylinderGeometry(0.28,0.28,0.65,12),frame,[10.1,0.89,0.6]).rotation.z=Math.PI/2;
+  // Exterior transfer line makes the crush-to-tank route visible, without simulating flow.
+  const pump=new THREE.Group();pump.name='transfer-pump';group.add(pump);
+  mesh(pump,'pump-body',new THREE.CylinderGeometry(0.27,0.27,0.68,12),binMetal,[12.3,0.77,-1.28]).rotation.z=Math.PI/2;
+  mesh(pump,'pump-base',new THREE.BoxGeometry(0.8,0.15,0.75),frame,[12.3,0.24,-1.28]);
+  const pipe=new THREE.Group();pipe.name='transfer-line';group.add(pipe);
+  const pipeRun=(name,a,b)=>{
+    const from=new THREE.Vector3(...a),to=new THREE.Vector3(...b);
+    const segment=mesh(pipe,name,new THREE.CylinderGeometry(0.075,0.075,from.distanceTo(to),8),steel,
+      from.clone().add(to).multiplyScalar(0.5).toArray());
+    segment.quaternion.setFromUnitVectors(unit,to.sub(from).normalize());
+  };
+  pipeRun('crusher-outlet',[10.75,0.87,0.6],[12.3,0.77,-1.28]);
+  pipeRun('pump-feed',[12.3,0.77,-1.28],[12.3,0.85,-2.3]);
+  pipeRun('tank-feed',[12.3,0.85,-2.3],[10.5,1.05,-3.1]);
   group.userData = { width: 14, length: 17, ridgeHeight: 8.1, unit: 'metre' };
   return group;
 }

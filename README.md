@@ -5,7 +5,7 @@
 
 Vineyards and wineries for browser flight sims: rows, trellising, the processing/labeling side of winemaking.
 
-**Working 3D slice:** deterministic vineyard layout plus reusable Three.js groups for trellised vines with clustered foliage and a winery building with tiled gabled roof, glazed entrance, barrel rack, grape crush hopper, and banded tanks. [Explore the interactive scene](https://avioweave.github.io/wineries/). Part of the [AvioWeave](https://github.com/avioweave) family.
+**Working 3D slice:** deterministic vineyard layout plus reusable Three.js groups for trellised vines with clustered foliage and a winery building with tiled gabled roof, glazed entrance, barrel rack, supported intake conveyor, crusher/hopper, transfer pump/pipe and banded tanks. [Explore the interactive scene](https://avioweave.github.io/wineries/). Part of the [AvioWeave](https://github.com/avioweave) family.
 
 ## Use
 
@@ -26,11 +26,11 @@ const layout = generateVineyardSite({
 });
 scene.add(createVineyard(layout, { month: 8, cultivar: 'Chardonnay' }));
 // Legacy season option remains supported: { season: 'summer'|'autumn'|'winter' }.
-scene.add(createWinery({ x: layout.winery.x, z: layout.winery.z }));
+scene.add(createWinery({ x: layout.winery.x, z: layout.winery.z, month: 8, cultivar: 'Chardonnay' }));
 // Or compose one row independently: scene.add(createVineyardRow(layout.rows[0]));
 ```
 
-`createVineyard` and `createVineyardRow` return `THREE.Group` objects with instanced, shadow-ready post, wire, trunk, cordon and optional canopy meshes. `createWinery` returns a separate group with walls, two sloping roof meshes, gables, windows, door and outdoor equipment. Set your renderer's `shadowMap.enabled` and add lights/ground as in `docs/index.html`. Layout `{x,y}` maps to Three.js `{x,0,z}`; the winery location uses `{x,z}` in metres. Layout objects remain plain JSON; use `createVineyard` again after changing a season or layout. Neither builder places terrain.
+`createVineyard` and `createVineyardRow` return `THREE.Group` objects with instanced, shadow-ready post, wire, trunk, cordon and optional canopy meshes. `createWinery` returns a separate group with walls, two sloping roof meshes, gables, windows, door and outdoor equipment. Its optional `cultivar` changes the illustrative grape load in the bin and hopper (default Cabernet Sauvignon); optional `month` shows that load only for the illustrative fruit stage, leaving equipment in place year-round. With no month specified, the legacy preview remains loaded. It does not model a real production process. The open bin, sloping guarded conveyor, hopper, crusher housing, pump, transfer pipe and tank make a readable **visual** intake-to-fermentation route, not operable processing equipment. Set your renderer's `shadowMap.enabled` and add lights/ground as in `docs/index.html`. Layout `{x,y}` maps to Three.js `{x,0,z}`; the winery location uses `{x,z}` in metres. Layout objects remain plain JSON; use `createVineyard` again after changing a season or layout. Neither builder places terrain.
 
 The demo uses `generateVineyardSite` for **all three modes**, including the default rectangle: the visible boundary is the whole estate, with the winery/yard and contiguous access inside it. The width/length sliders describe that estate, not only the planted block. For a standalone planting block without an estate or winery, the original `generateVineyard({width,length,rowSpacing,vineSpacing,...})` API still returns only rows and vine count; it does not reserve or position a winery. For an irregular parcel, `generateVineyardSite({ polygon, rowSpacing, vineSpacing, postSpacing, headland, angle, accessWidth })` accepts an ordered **simple** polygon of `{x,y}` metre coordinates; crossing nonadjacent boundary edges are rejected. It conservatively clips whole trellis segments and vine footprints to the parcel's headland, reserves an axis-aligned 24 × 20 m winery/yard footprint and a 4 m (default) straight access lane to the right-hand boundary, and returns the normal `rows`/`vineCount` layout plus `{polygon, winery:{x,z,footprint,access}}`. It throws if the footprint and lane cannot fit. The demo includes both a concave preset and a **Custom JSON vertices** editor. Paste `[{"x":-50,"y":-55}, ...]` or `[[-50,-55], ...]` in boundary order; an optional repeated closing vertex is removed by `parseSitePolygonJSON(text)`. Invalid JSON, self-intersections and sites too small for the winery/access show explicit errors; download is disabled until corrected. Width/length sliders do not apply to a custom polygon. This is a conceptual geometric clearance model, not a survey or driveway design.
 
@@ -54,8 +54,7 @@ these pieces together. **The remaining scope, by analogy with apiaries' explicit
 
 1. **Equipment/tools** — pruning shears, harvest bins, a tractor/sprayer if relevant to vineyard
    operations; refine trellis fittings beyond the current posts and straight tension wires.
-2. **Processing** — expand the current exterior pad, tanks and barrels with a crush station,
-   barrel room and bottling line. The present tanks are visual geometry, not a process simulation.
+2. **Processing** — extend the current visual intake → crush → pump → tank route with wash-down, barrel-room and bottling details. The exterior bin/conveyor/hopper/pipe are geometry only, not a validated production or sanitation design.
 3. **Labeling** — real label conventions: varietal, vintage, appellation. Lewis explicitly flagged that
    **Virginia has real wineries worth using as honest reference, not guessing at conventions** — so this
    needs actual research into Virginia winery labeling practice, not invented formatting.

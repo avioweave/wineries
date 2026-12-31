@@ -12,6 +12,8 @@ test('Pages demo exposes an orbitable Three.js scene, spacing controls and local
   assert.match(html, /data-view="close"/);
   assert.match(html, /if\(name==='close' && winery\)/);
   assert.match(html, /winery\.position\.x/);
+  assert.match(html, /controls\.target\.set\(winery\.position\.x\+10,1\.8,winery\.position\.z\+0\.6\)/);
+  assert.match(html, /camera\.position\.set\(winery\.position\.x\+19,10,winery\.position\.z\+18\)/);
   assert.match(html, /location\.hash\.slice\(1\)/);
   assert.match(html, /else if\(name==='side'\)camera\.position\.set\([^;]*reach[^;]*reach/);
   assert.doesNotMatch(html, /getContext\('2d'\)/);
@@ -34,7 +36,7 @@ test('demo selects an irregular site and places winery from reserved footprint',
 test('demo treats its rectangular parcel as the entire estate, including winery and access',()=>{
   const html=readFileSync(new URL('../docs/index.html',import.meta.url),'utf8');
   assert.match(html,/nextLayout=generateVineyardSite\(\{polygon,/);
-  assert.match(html,/winery=createWinery\(\{x:layout\.winery\.x,z:layout\.winery\.z\}\)/);
+  assert.match(html,/winery=createWinery\(\{x:layout\.winery\.x,z:layout\.winery\.z,month:parameters\.month,cultivar:parameters\.cultivar\}\)/);
   assert.match(html,/drawParcel\(layout\.polygon,layout\.winery\.access\)/);
   assert.doesNotMatch(html,/parameters\.width\/2\+14/, 'winery cannot be placed outside the parcel');
 });
@@ -67,4 +69,5 @@ test('demo month and cultivar controls drive 3D vine meshes', () => {
   assert.match(html, /camera\.position\.set\(p\.x\+5,3\.2,p\.y\+7\)/, 'close view is within a few metres of fruit');
   for(const name of ['Cabernet Sauvignon','Chardonnay','Pinot Noir','Riesling']) assert.match(html,new RegExp(name));
   assert.match(html, /createVineyard\(layout,\{month:[^}]*cultivar:/);
+  assert.match(html, /createWinery\(\{x:layout\.winery\.x,z:layout\.winery\.z,month:parameters\.month,cultivar:parameters\.cultivar\}\)/);
 });

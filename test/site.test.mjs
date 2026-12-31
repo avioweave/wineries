@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateVineyard, generateVineyardSite, parseSitePolygonJSON } from '../src/layout.mjs';
+import * as THREE from 'three';
+import { createWinery } from '../src/index.mjs';
 
 const polygon = [
   {x:-50,y:-55},{x:40,y:-50},{x:55,y:-15},{x:52,y:42},
@@ -69,6 +71,22 @@ test('rectangular estate keeps the whole winery, yard, and continuous access ins
   for(let px=access.from.x;px<=access.to.x;px+=0.25)for(const py of [z-access.width/2,z+access.width/2]) assert.ok(inside({x:px,y:py},rectangle));
   assert.equal(access.from.x,footprint.maxX);
   for(const row of site.rows)for(const p of row.vines) assert.ok(!inRect(p,footprint,2.1));
+});
+
+test('all delivered winery machinery fits the reserved estate footprint',()=>{
+  for(const site of [generateVineyardSite(input), generateVineyardSite({
+    polygon:[{x:-36,y:-50},{x:36,y:-50},{x:36,y:50},{x:-36,y:50}],
+    rowSpacing:3,vineSpacing:2,headland:5,angle:-15
+  })]){
+    const winery=createWinery({x:site.winery.x,z:site.winery.z,cultivar:'Riesling'});
+    winery.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(winery),f=site.winery.footprint;
+    assert.ok(bounds.min.x>=f.minX && bounds.max.x<=f.maxX);
+    assert.ok(bounds.min.z>=f.minY && bounds.max.z<=f.maxY);
+    for(const p of [{x:bounds.min.x,y:bounds.min.z},{x:bounds.max.x,y:bounds.max.z}]){
+      assert.ok(inside(p,site.polygon));
+    }
+  }
 });
 
 test('rejects self-intersecting nonadjacent polygon edges but keeps concave rings legal',()=>{
