@@ -1,6 +1,24 @@
 import * as THREE from 'three';
 export { generateVineyard, generateVineyardSite } from './layout.mjs';
 
+// Art-direction presets only: offsets are illustrative, not cultivar phenology data.
+export const CULTIVARS = Object.freeze({
+  'Cabernet Sauvignon': Object.freeze({ fruitColor:0x352f52, leafColor:0x416e38, canopyScale:1.1, spring:'late' }),
+  'Chardonnay': Object.freeze({ fruitColor:0xc4b56d, leafColor:0x7b9650, canopyScale:0.95, spring:'early' }),
+  'Pinot Noir': Object.freeze({ fruitColor:0x663a62, leafColor:0x5e7d3a, canopyScale:0.88, spring:'normal' }),
+  'Riesling': Object.freeze({ fruitColor:0xb6c380, leafColor:0x72964a, canopyScale:1.03, spring:'normal' })
+});
+export function resolveVineAppearance({ month = 7, cultivar = 'Cabernet Sauvignon' } = {}) {
+  if (!Number.isInteger(month) || month < 1 || month > 12 || !Object.hasOwn(CULTIVARS, cultivar)) throw new RangeError('Invalid month or cultivar');
+  const profile = CULTIVARS[cultivar];
+  let stage = month <= 2 || month === 12 ? 'dormant'
+    : month <= 4 ? 'bud' : month <= 7 ? 'canopy' : month <= 9 ? 'fruit' : 'autumn';
+  if (month === 4 && profile.spring === 'early') stage = 'canopy';
+  if (month === 5 && profile.spring === 'late') stage = 'bud';
+  return { month, cultivar, stage, ...profile };
+}
+
+
 // World coordinates are metres: layout {x,y} maps to THREE {x,0,z}.
 function woodGrainTexture() {
   const width = 32, height = 64, pixels = new Uint8Array(width * height * 4);
@@ -54,6 +72,11 @@ const foliage = {
   summer: new THREE.MeshStandardMaterial({ color: 0xffffff, map: leafTexture, roughness: 0.95 }),
   autumn: new THREE.MeshStandardMaterial({ color: 0xffffff, map: leafTexture, roughness: 0.96 })
 };
+const fruitMaterials = Object.fromEntries(Object.entries(CULTIVARS).map(([name, profile]) => [name,
+  new THREE.MeshStandardMaterial({ color: profile.fruitColor, roughness: 0.72 })]));
+const budMaterial = new THREE.MeshStandardMaterial({color:0xb5dc4e,roughness:0.85});
+const berryGeometry = new THREE.SphereGeometry(0.13, 6, 5);
+const budGeometry = new THREE.IcosahedronGeometry(0.27, 0);
 const postGeometry = new THREE.CylinderGeometry(0.15, 0.19, 2.5, 8);
 const braceGeometry = new THREE.CylinderGeometry(0.085, 0.1, 1, 8);
 const trunkGeometry = new THREE.CylinderGeometry(0.055, 0.095, 1.4, 7);
@@ -87,8 +110,10 @@ function between(a, b, height) {
   rotation.setFromUnitVectors(unit, end.sub(start).normalize());
 }
 /** One reusable row at the absolute parcel coordinates provided by generateVineyard. */
-export function createVineyardRow(row, { season = 'summer' } = {}) {
+export function createVineyardRow(row, { season = 'summer', month, cultivar = 'Cabernet Sauvignon' } = {}) {
   if (!row || !Array.isArray(row.vines) || !Array.isArray(row.posts) || row.posts.length < 2 || !['summer', 'autumn', 'winter'].includes(season)) throw new RangeError('Invalid vineyard row or season');
+  const appearance = month === undefined ? null : resolveVineAppearance({month,cultivar});
+  const stage = appearance?.stage || (season === 'winter' ? 'dormant' : season === 'autumn' ? 'autumn' : 'canopy');
   const group = new THREE.Group(); group.name = 'vineyard-row';
   instances(group, 'posts', postGeometry, wood, row.posts, p => upright(p, 1.25, 1, 1, 1));
   const spans = row.posts.slice(1).flatMap((p, i) => [[row.posts[i], p, 1.15], [row.posts[i], p, 1.95]]);
@@ -108,23 +133,39 @@ export function createVineyardRow(row, { season = 'summer' } = {}) {
   });
   const branches = row.vines.flatMap(p => [-1, 1].map(sign => [p, { x: p.x + sign * direction.x * 1.5, y: p.y + sign * direction.y * 1.5 }]));
   instances(group, 'vine-cordons', wireGeometry, bark, branches, ([a, b]) => between(a, b, 1.35));
-  if (season !== 'winter') {
+  const profile = appearance || CULTIVARS[cultivar] || CULTIVARS['Cabernet Sauvignon'];
+  if (stage === 'bud') {
+    const buds = row.vines.flatMap(p => [-1.1,-0.55,0,0.55,1.1].map((along,j) => ({
+      x:p.x+direction.x*along,z:p.y+direction.y*along,y:1.43+(j%2)*0.08
+    })));
+    instances(group, 'vine-buds', budGeometry, budMaterial, buds, p => {
+      position.set(p.x,p.y,p.z);rotation.identity();scale.set(profile.canopyScale,0.8,profile.canopyScale);
+    });
+  }
+  if (['canopy','fruit','autumn'].includes(stage)) {
     // Seven overlapping lobes on each woody cordon, not a single sphere at the trunk.
     const lobes = row.vines.flatMap((p, i) => [-1.35, -0.95, -0.5, 0, 0.5, 0.95, 1.35].map((along, j) => ({
       x: p.x + direction.x * along + direction.y * (j % 2 ? 0.12 : -0.1),
       z: p.y + direction.y * along - direction.x * (j % 2 ? 0.12 : -0.1),
       y: 1.58 + ((i + j * 3) % 4) * 0.12,
-      size: 0.88 + ((i * 7 + j * 3) % 5) * 0.055,
-      color: season === 'summer' ? [0x638b42, 0x547e38, 0x759546, 0x496c34][(i + j) % 4]
-        : [0xb56e32, 0x996334, 0xc18b42, 0x846737][(i + j) % 4]
+      size: (0.88 + ((i * 7 + j * 3) % 5) * 0.055) * profile.canopyScale,
+      color: stage === 'autumn' ? [0xb56e32, 0x996334, 0xc18b42, 0x846737][(i + j) % 4] : profile.leafColor
     })));
-    const leaves = instances(group, 'vine-canopy', canopyGeometry, foliage[season], lobes, p => {
+    const leaves = instances(group, 'vine-canopy', canopyGeometry, foliage[stage === 'autumn' ? 'autumn' : 'summer'], lobes, p => {
       position.set(p.x, p.y, p.z); rotation.identity(); scale.set(0.55 * p.size, 0.36 * p.size, 0.57 * p.size);
     });
-    lobes.forEach((p, i) => leaves.setColorAt(i, new THREE.Color(p.color)));
+    lobes.forEach((p, i) => leaves.setColorAt(i, new THREE.Color(p.color).multiplyScalar(0.86 + (i % 4) * 0.055)));
     leaves.instanceColor.needsUpdate = true;
   }
-  group.userData = { vineCount: row.vines.length, postCount: row.posts.length, season };
+  if (stage === 'fruit') {
+    const berries = row.vines.flatMap(p => [-0.85,0.85].flatMap(along => [
+      [-0.17,1.26], [0,1.26], [0.17,1.26], [-0.09,1.04], [0.09,1.04], [0,0.84]
+    ].map(([offset,height]) => ({x:p.x+direction.x*along+direction.y*offset,z:p.y+direction.y*along-direction.x*offset,y:height}))));
+    instances(group, 'vine-fruit', berryGeometry, fruitMaterials[cultivar], berries, p => {
+      position.set(p.x,p.y,p.z);rotation.identity();scale.setScalar(profile.canopyScale);
+    });
+  }
+  group.userData = { vineCount: row.vines.length, postCount: row.posts.length, season, stage, cultivar, month };
   return group;
 }
 /** A THREE.Group of rows, preserving the metre-based layout and deterministic order. */

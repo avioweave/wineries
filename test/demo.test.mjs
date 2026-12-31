@@ -30,3 +30,13 @@ test('demo selects an irregular site and places winery from reserved footprint',
   assert.match(html, /layout\.polygon/);
   assert.match(html, /URLSearchParams\(location\.search\)/);
 });
+
+test('demo month and cultivar controls drive 3D vine meshes', () => {
+  const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.match(html, /id="month"[^>]*type="range"[^>]*min="1"[^>]*max="12"/);
+  assert.match(html, /id="cultivar"/);
+  assert.match(html, /data-view="vine"/);
+  assert.match(html, /if\(name==='vine'\)/);
+  for(const name of ['Cabernet Sauvignon','Chardonnay','Pinot Noir','Riesling']) assert.match(html,new RegExp(name));
+  assert.match(html, /createVineyard\(layout,\{month:[^}]*cultivar:/);
+});

@@ -14,14 +14,15 @@
 <label class="field"><span>Vine spacing <output id="vineSpacingValue"></output></span><input id="vineSpacing" aria-label="Vine spacing" type="range" min="2" max="8" value="5" step="1"></label>
 <label class="field"><span>Headland <output id="headlandValue"></output></span><input id="headland" aria-label="Headland" type="range" min="2" max="12" value="5" step="1"></label>
 <label class="field"><span>Row bearing <output id="angleValue"></output></span><input id="angle" aria-label="Row bearing" type="range" min="-90" max="90" value="-15" step="5"></label>
-<label class="field"><span>Season</span><select id="season"><option value="summer">Summer / canopy</option><option value="autumn">Autumn / harvest</option><option value="winter">Winter / dormant</option></select></label><button id="download" type="button">Download layout JSON ↓</button></section>
-<section class="drawing" aria-label="3D vineyard and winery"><div class="drawing-head"><h2>Vineyard & winery scene</h2><span id="parcelLabel"></span></div><canvas id="scene" aria-label="Interactive 3D vineyard and winery"></canvas><div class="views"><button data-view="quarter">Quarter</button><button data-view="top">Top</button><button data-view="side">Side</button><button data-view="close">Winery close</button><span>Drag · orbit &nbsp; Scroll · zoom</span></div></section></div>
-<div class="stats"><div class="stat"><b id="rowsCount">—</b><small>Rows</small></div><div class="stat"><b id="vinesCount">—</b><small>Vines</small></div><div class="stat"><b id="postsCount">—</b><small>Trellis posts</small></div></div><p class="foot">Stylized level-ground concept; no slope, agronomic clearance or tank process model. Polygon mode reserves a winery footprint and straight access corridor. The winery mesh itself is separate from the layout JSON.</p></main>
+<label class="field"><span>Month · northern hemisphere <output id="monthValue">August</output></span><input id="month" aria-label="Month" type="range" min="1" max="12" value="8" step="1"></label>
+<label class="field"><span>Grape cultivar · stylized</span><select id="cultivar"><option>Cabernet Sauvignon</option><option>Chardonnay</option><option>Pinot Noir</option><option>Riesling</option></select></label><button id="download" type="button">Download layout JSON ↓</button></section>
+<section class="drawing" aria-label="3D vineyard and winery"><div class="drawing-head"><h2>Vineyard & winery scene</h2><span id="parcelLabel"></span></div><canvas id="scene" aria-label="Interactive 3D vineyard and winery"></canvas><div class="views"><button data-view="quarter">Quarter</button><button data-view="top">Top</button><button data-view="side">Side</button><button data-view="close">Winery close</button><button data-view="vine">Vines close</button><span>Drag · orbit &nbsp; Scroll · zoom</span></div></section></div>
+<div class="stats"><div class="stat"><b id="rowsCount">—</b><small>Rows</small></div><div class="stat"><b id="vinesCount">—</b><small>Vines</small></div><div class="stat"><b id="postsCount">—</b><small>Trellis posts</small></div></div><p class="foot">Stylized level-ground concept; no slope, agronomic clearance or tank process model. Polygon mode reserves a winery footprint and straight access corridor. Month/cultivar appearance is illustrative, not phenology or planting advice.</p></main>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { generateVineyard, generateVineyardSite } from './layout.mjs';
-import { createVineyard, createWinery } from './index.mjs';
+import { createVineyard, createWinery, resolveVineAppearance } from './index.mjs';
 const ids=['width','length','rowSpacing','vineSpacing','headland','angle'];
 const fields=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const canvas=document.getElementById('scene');
@@ -42,15 +43,23 @@ function drawParcel(poly,access){
   if(access){const length=access.to.x-access.from.x;const lane=new THREE.Mesh(new THREE.BoxGeometry(length,0.055,access.width),new THREE.MeshStandardMaterial({color:0xb7a98b,roughness:1}));lane.position.set((access.from.x+access.to.x)/2,-0.025,access.from.y);lane.receiveShadow=true;group.add(lane);}
   scene.add(group);return group;
 }
-function view(name){currentView=name;const reach=Math.max(parameters.width,parameters.length)*1.24;controls.target.set(parameters.width/5,0,0);if(name==='close'){controls.target.set(winery.position.x+5,2,1);camera.position.set(winery.position.x+31,19,34);}else if(name==='top')camera.position.set(parameters.width/5,reach,0.01);else if(name==='side')camera.position.set(reach*.42,19,reach*.78);else camera.position.set(reach*.62,reach*.55,reach*.72);controls.update();}
-function render(){parameters=Object.fromEntries(ids.map(id=>[id,Number(fields[id].value)]));parameters.postSpacing=15;for(const id of ids)document.getElementById(`${id}Value`).textContent=`${fields[id].value}${id==='angle'?'°':' m'}`;
+function view(name){currentView=name;const reach=Math.max(parameters.width,parameters.length)*1.24;controls.target.set(parameters.width/5,0,0);if(name==='vine'){
+  const p=layout.rows[Math.floor(layout.rows.length*.35)]?.center || {x:0,y:0};
+  controls.target.set(p.x,1,p.y);camera.position.set(p.x+17,9,p.y+22);
+}else if(name==='close'){controls.target.set(winery.position.x+5,2,1);camera.position.set(winery.position.x+31,19,34);}else if(name==='top')camera.position.set(parameters.width/5,reach,0.01);else if(name==='side')camera.position.set(reach*.42,19,reach*.78);else camera.position.set(reach*.62,reach*.55,reach*.72);controls.update();}
+function render(){parameters=Object.fromEntries(ids.map(id=>[id,Number(fields[id].value)]));parameters.postSpacing=15;
+parameters.month=Number(document.getElementById('month').value);parameters.cultivar=document.getElementById('cultivar').value;
+const appearance=resolveVineAppearance({month:parameters.month,cultivar:parameters.cultivar});
+const monthNames=['January','February','March','April','May','June','July','August','September','October','November','December'];
+document.getElementById('monthValue').textContent=`${monthNames[parameters.month-1]} · ${appearance.stage}`;
+for(const id of ids)document.getElementById(`${id}Value`).textContent=`${fields[id].value}${id==='angle'?'°':' m'}`;
 const irregular=document.getElementById('parcelShape').value==='irregular';
 const polygon=irregular?samplePolygon.map(p=>({x:p.x*parameters.width/105,y:p.y*parameters.length/103})):[{x:-parameters.width/2,y:-parameters.length/2},{x:parameters.width/2,y:-parameters.length/2},{x:parameters.width/2,y:parameters.length/2},{x:-parameters.width/2,y:parameters.length/2}];
 layout=irregular?generateVineyardSite({polygon,rowSpacing:parameters.rowSpacing,vineSpacing:parameters.vineSpacing,postSpacing:parameters.postSpacing,headland:parameters.headland,angle:parameters.angle,accessWidth:4}):generateVineyard(parameters);
 if(vineyard)scene.remove(vineyard);if(winery)scene.remove(winery);
 if(parcelGraphic){scene.remove(parcelGraphic);parcelGraphic.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}
 parcelGraphic=drawParcel(layout.polygon || polygon,layout.winery?.access);
-vineyard=createVineyard(layout,{season:document.getElementById('season').value});scene.add(vineyard);
+vineyard=createVineyard(layout,{month:parameters.month,cultivar:parameters.cultivar});scene.add(vineyard);
 winery=createWinery(irregular?{x:layout.winery.x,z:layout.winery.z}:{x:parameters.width/2+14,z:0});scene.add(winery);
 document.getElementById('rowsCount').textContent=layout.rows.length;document.getElementById('vinesCount').textContent=layout.vineCount;document.getElementById('postsCount').textContent=layout.rows.reduce((n,r)=>n+r.posts.length,0);document.getElementById('parcelLabel').textContent=`${parameters.width} × ${parameters.length} m · ${parameters.angle}°`;view(currentView);}
 function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
@@ -61,10 +70,13 @@ document.getElementById('parcelShape').addEventListener('change',()=>{
   if(irregular){fields.width.value=Math.max(Number(fields.width.value),100);fields.length.value=Math.max(Number(fields.length.value),110);}
   render();
 });
-document.getElementById('season').addEventListener('change',render);for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>view(button.dataset.view));
+document.getElementById('month').addEventListener('input',render);document.getElementById('cultivar').addEventListener('change',render);for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>view(button.dataset.view));
 document.getElementById('download').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({parameters,...layout},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='vineyard-layout.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-if(new URLSearchParams(location.search).get('parcel')==='irregular'){
+const query=new URLSearchParams(location.search);
+if(query.get('parcel')==='irregular'){
   document.getElementById('parcelShape').value='irregular';fields.width.min='80';fields.length.min='80';fields.width.value='100';fields.length.value='110';
 }
-new ResizeObserver(resize).observe(canvas);render();view(['quarter','top','side','close'].includes(location.hash.slice(1))?location.hash.slice(1):'quarter');resize();renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});window.__wineriesDemo={scene,camera,controls,renderer,get layout(){return layout;},get vineyard(){return vineyard;},get winery(){return winery;},view};
+if(Number.isInteger(Number(query.get('month')))&&Number(query.get('month'))>=1&&Number(query.get('month'))<=12)document.getElementById('month').value=query.get('month');
+if([...document.querySelector('#cultivar').options].some(o=>o.value===query.get('cultivar')))document.getElementById('cultivar').value=query.get('cultivar');
+new ResizeObserver(resize).observe(canvas);render();view(['quarter','top','side','close','vine'].includes(location.hash.slice(1))?location.hash.slice(1):'quarter');resize();renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});window.__wineriesDemo={scene,camera,controls,renderer,get layout(){return layout;},get vineyard(){return vineyard;},get winery(){return winery;},view};
 </script></body></html>

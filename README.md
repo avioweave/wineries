@@ -24,7 +24,8 @@ const layout = generateVineyard({
   headland: 5, postSpacing: 15, angle: -15,
   origin: { x: 0, y: 0 },
 });
-scene.add(createVineyard(layout, { season: 'summer' })); // 'autumn' or 'winter'
+scene.add(createVineyard(layout, { month: 8, cultivar: 'Chardonnay' }));
+// Legacy season option remains supported: { season: 'summer'|'autumn'|'winter' }.
 scene.add(createWinery({ x: 55, z: 0 }));
 // Or compose one row independently: scene.add(createVineyardRow(layout.rows[0]));
 ```
@@ -32,6 +33,8 @@ scene.add(createWinery({ x: 55, z: 0 }));
 `createVineyard` and `createVineyardRow` return `THREE.Group` objects with instanced, shadow-ready post, wire, trunk, cordon and optional canopy meshes. `createWinery` returns a separate group with walls, two sloping roof meshes, gables, windows, door and outdoor equipment. Set your renderer's `shadowMap.enabled` and add lights/ground as in `docs/index.html`. Layout `{x,y}` maps to Three.js `{x,0,z}`; the winery location uses `{x,z}` in metres. Layout objects remain plain JSON; use `createVineyard` again after changing a season or layout. Neither builder places terrain.
 
 For an irregular parcel, `generateVineyardSite({ polygon, rowSpacing, vineSpacing, postSpacing, headland, angle, accessWidth })` accepts an ordered simple polygon of `{x,y}` metre coordinates. It conservatively clips whole trellis segments and vine footprints to the parcel's headland, reserves an axis-aligned 24 × 20 m winery/yard footprint and a 4 m (default) straight access lane to the right-hand boundary, and returns the normal `rows`/`vineCount` layout plus `{polygon, winery:{x,z,footprint,access}}`. It throws if the footprint and lane cannot fit. The demo's **Irregular polygon** preset illustrates a concave site; applications may pass their own polygon to the API. This is a conceptual geometric clearance model, not a survey or driveway design.
+
+The month control uses a **stylized northern-hemisphere progression**: dormant winter, spring buds, summer canopy, late-summer fruit and autumn foliage. `CULTIVARS` contains Cabernet Sauvignon, Chardonnay, Pinot Noir and Riesling visual palettes, canopy scales and illustrative spring timing; `resolveVineAppearance({month,cultivar})` exposes the stage. These timing offsets and colors are art direction, **not** phenology observations, harvest forecasts, planting suitability or agronomic advice. Use `createVineyard(layout,{month:1..12,cultivar})` to rebuild meshes for the selected month; the demo has a vine-close camera for inspecting buds and fruit.
 
 All layout dimensions and coordinates are metres. A centered rectangle holds equally spaced rows; posts include both row ends, with at most `postSpacing` metres between them. Vines are centered within each row and kept at least half a vine spacing from the row ends. `angle` rotates counterclockwise in degrees; `origin` translates the parcel. Invalid dimensions or more than 50,000 vines/posts throw `RangeError`. Rows contain `center`, `vines`, and `posts` points, each `{ x, y }`. The same input returns the same output. The demo's JSON download preserves parameters and layout. `npm run build` mirrors source, vendor Three.js (MIT license included), controls and favicon into `docs/` for GitHub Pages (`main:/docs`).
 
@@ -57,6 +60,5 @@ these pieces together. **The remaining scope, by analogy with apiaries' explicit
    **Virginia has real wineries worth using as honest reference, not guessing at conventions** — so this
    needs actual research into Virginia winery labeling practice, not invented formatting.
 
-**Seasonal tie-in (secondary, not urgent):** vine states from budbreak through harvest and dormancy,
-tying into Weather's seasonal system and Surfaces' hillside terrain — worth knowing about, not a blocker
-for the equipment/processing/labeling work above.
+**Seasonal tie-in:** The current month control is illustrative only. A future data-backed tie-in to
+Weather's seasonal system and Surfaces' hillside terrain would require separate validation.
