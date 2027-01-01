@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { generateVineyard } from '../src/layout.mjs';
-import { createVineyardRow, createVineyard, createWinery } from '../src/index.mjs';
+import { createVineyardRow, createVineyard, createWinery, createPruningShears, createHarvestBin, CULTIVARS } from '../src/index.mjs';
 
 const spec = { width: 32, length: 42, rowSpacing: 8, vineSpacing: 4, headland: 3, postSpacing: 9, angle: 17, origin: { x: 12, y: -5 } };
 const layout = generateVineyard(spec);
@@ -148,3 +148,45 @@ test('winery has textured roof, anchored crush equipment and fitted tank hoops',
   const hoopBounds = new THREE.Box3().setFromObject(hoops);
   assert.ok(hoopBounds.min.x >= tankBounds.min.x - 0.2 && hoopBounds.max.x <= tankBounds.max.x + 0.2);
 });
+
+test('pruning shears are a grounded pair of bypass blades with handles, pivot and spring', () => {
+  assert.equal(typeof createPruningShears, 'function');
+  const shears = createPruningShears();
+  assert.ok(shears instanceof THREE.Group);
+  for (const name of ['shear-arm-a', 'shear-arm-b', 'shear-pivot', 'shear-spring']) assert.ok(shears.getObjectByName(name), name);
+  for (const name of ['shear-arm-a-handle', 'shear-arm-a-blade', 'shear-arm-b-handle', 'shear-arm-b-blade']) assert.ok(shears.getObjectByName(name), name);
+  shears.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(shears);
+  assert.ok(b.min.y >= -0.001, 'shears rest on the ground');
+  assert.ok(b.max.x - b.min.x < 0.05, 'narrow when viewed from directly above the pivot axis');
+  const span = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z);
+  assert.ok(span > 0.12 && span < 0.25, 'about 20 cm overall length');
+  const finishes = new Set();
+  shears.traverse(o => { if (o.isMesh) { assert.ok(o.castShadow); assert.ok(o.receiveShadow); finishes.add(o.material.name); } });
+  for (const name of ['shear-handle', 'shear-blade', 'shear-pivot']) assert.ok(finishes.has(name), name);
+});
+
+test('harvest bin is a grounded, ventilated stackable lug optionally loaded with grapes', () => {
+  assert.equal(typeof createHarvestBin, 'function');
+  const bin = createHarvestBin();
+  assert.ok(bin instanceof THREE.Group);
+  for (const name of ['bin-floor', 'bin-side--1', 'bin-side-1', 'bin-end--1', 'bin-end-1']) assert.ok(bin.getObjectByName(name), name);
+  const ribs = []; bin.traverse(o => { if (o.name === 'bin-vent-rib') ribs.push(o); });
+  assert.equal(ribs.length, 8, 'ventilation ribs on both long sides');
+  bin.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(bin);
+  assert.ok(b.min.y >= -0.001, 'bin rests on the ground');
+  assert.ok(b.max.x - b.min.x > 0.5 && b.max.x - b.min.x < 0.7, 'about 0.6 m long');
+  const grapes = bin.getObjectByName('bin-grapes');
+  assert.ok(grapes?.isInstancedMesh && grapes.count === 24);
+  const grapeBounds = new THREE.Box3().setFromObject(grapes);
+  assert.ok(grapeBounds.max.y <= b.max.y + 0.001, 'grapes stay below the bin rim');
+  const empty = createHarvestBin({ loaded: false });
+  assert.equal(empty.getObjectByName('bin-grapes'), undefined);
+  for (const cultivar of ['Chardonnay', 'Pinot Noir']) {
+    const loadedBin = createHarvestBin({ cultivar });
+    assert.equal(loadedBin.getObjectByName('bin-grapes').material.color.getHex(), CULTIVARS[cultivar].fruitColor);
+  }
+  assert.throws(() => createHarvestBin({ cultivar: 'toString' }), RangeError);
+});
+

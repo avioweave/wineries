@@ -24,7 +24,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { generateVineyard, generateVineyardSite, parseSitePolygonJSON } from './layout.mjs';
-import { createVineyard, createWinery, createGradedSite, createTerrainMesh, resolveVineAppearance } from './index.mjs';
+import { createVineyard, createWinery, createGradedSite, createTerrainMesh, resolveVineAppearance, createPruningShears, createHarvestBin } from './index.mjs';
 const ids=['width','length','rowSpacing','vineSpacing','headland','angle'];
 const fields=Object.fromEntries(ids.map(id=>[id,document.getElementById(id)]));
 const canvas=document.getElementById('scene');
@@ -34,7 +34,7 @@ scene.add(new THREE.HemisphereLight(0xd9e9fa,0x43543a,2.1));
 const sun=new THREE.DirectionalLight(0xffe7b8,2.7);sun.position.set(-40,90,45);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-130,right:130,top:130,bottom:-130,near:1,far:260});sun.shadow.bias=-0.0004;scene.add(sun);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(350,350),new THREE.MeshStandardMaterial({color:0x667d56,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-0.13;ground.receiveShadow=true;scene.add(ground);
 const camera=new THREE.PerspectiveCamera(45,1,0.1,500);const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.maxDistance=280;controls.minDistance=3;controls.maxPolarAngle=Math.PI/2-0.02;
-let layout,parameters,vineyard,winery,parcelGraphic,terrain,gradeSampler=()=>0,currentView='quarter',siteCenter={x:0,y:0},siteReach=120;
+let layout,parameters,vineyard,winery,parcelGraphic,terrain,shears,harvestBin,gradeSampler=()=>0,currentView='quarter',siteCenter={x:0,y:0},siteReach=120;
 const samplePolygon=[{x:-50,y:-55},{x:40,y:-50},{x:55,y:-15},{x:52,y:42},{x:16,y:48},{x:12,y:24},{x:-15,y:48},{x:-45,y:43}];
 function drawParcel(poly,access,heightAt=()=>0,graded=false){
   const group=new THREE.Group(), shape=new THREE.Shape();
@@ -74,7 +74,7 @@ const gradePercent=Number(document.getElementById('grade').value);
 document.getElementById('gradeValue').textContent=gradePercent?`${gradePercent}% east · ${(gradePercent*.28).toFixed(1)}% north`:'Flat';
 const native=(x,z)=>gradePercent*(x+0.28*z)/100;
 gradeSampler=gradePercent?createGradedSite({heightAt:native,winery:layout.winery}):()=>0;
-if(vineyard)scene.remove(vineyard);if(winery)scene.remove(winery);
+if(vineyard)scene.remove(vineyard);if(winery)scene.remove(winery);if(shears)scene.remove(shears);if(harvestBin)scene.remove(harvestBin);
 if(parcelGraphic){scene.remove(parcelGraphic);parcelGraphic.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});}
 if(terrain){scene.remove(terrain);terrain.geometry.dispose();terrain.material.dispose();}
 terrain=gradePercent?createTerrainMesh({polygon:layout.polygon,heightAt:gradeSampler,step:0.8}):null;
@@ -82,6 +82,10 @@ ground.visible=!gradePercent;if(terrain)scene.add(terrain);
 parcelGraphic=drawParcel(layout.polygon,layout.winery.access,gradeSampler,!!gradePercent);
 vineyard=createVineyard(layout,{month:parameters.month,cultivar:parameters.cultivar,heightAt:gradeSampler});scene.add(vineyard);
 winery=createWinery({x:layout.winery.x,z:layout.winery.z,month:parameters.month,cultivar:parameters.cultivar,heightAt:gradeSampler});scene.add(winery);
+const wineryGround=gradeSampler(layout.winery.x+13,layout.winery.z+7);
+shears=createPruningShears();shears.position.set(layout.winery.x+13,wineryGround,layout.winery.z+7);scene.add(shears);
+harvestBin=createHarvestBin({cultivar:parameters.cultivar,loaded:resolveVineAppearance({month:parameters.month,cultivar:parameters.cultivar}).stage==='fruit'});
+harvestBin.position.set(layout.winery.x+13.8,wineryGround,layout.winery.z+6.6);harvestBin.rotation.y=0.4;scene.add(harvestBin);
 const xs=polygon.map(p=>p.x),ys=polygon.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
 siteCenter={x:(minX+maxX)/2,y:(minY+maxY)/2};siteReach=Math.max(maxX-minX,maxY-minY)*1.24;
 const dimensionLabel=mode==='rectangle'?`${parameters.width} × ${parameters.length} m`:mode==='custom'?'Custom parcel':`${Math.round(maxX-minX)} × ${Math.round(maxY-minY)} m`;

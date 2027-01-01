@@ -18,7 +18,7 @@ python3 -m http.server 8000 # visit http://localhost:8000/docs/
 ```
 
 ```js
-import { generateVineyardSite, createVineyard, createVineyardRow, createWinery } from '@avioweave/wineries';
+import { generateVineyardSite, createVineyard, createVineyardRow, createWinery, createPruningShears, createHarvestBin } from '@avioweave/wineries';
 const polygon = [{x:-36,y:-50},{x:36,y:-50},{x:36,y:50},{x:-36,y:50}];
 const layout = generateVineyardSite({
   polygon, rowSpacing: 3, vineSpacing: 2, headland: 5,
@@ -28,9 +28,15 @@ scene.add(createVineyard(layout, { month: 8, cultivar: 'Chardonnay' }));
 // Legacy season option remains supported: { season: 'summer'|'autumn'|'winter' }.
 scene.add(createWinery({ x: layout.winery.x, z: layout.winery.z, month: 8, cultivar: 'Chardonnay' }));
 // Or compose one row independently: scene.add(createVineyardRow(layout.rows[0]));
+const shears = createPruningShears(); // grounded THREE.Group, ~20 cm bypass pruner pair
+shears.position.set(layout.winery.x + 13, 0, layout.winery.z + 7);
+scene.add(shears);
+const bin = createHarvestBin({ cultivar: 'Chardonnay', loaded: true }); // grounded, ventilated stackable lug, ~0.6 x 0.3 x 0.4 m
+bin.position.set(layout.winery.x + 13.8, 0, layout.winery.z + 6.6);
+scene.add(bin);
 ```
 
-`createVineyard` and `createVineyardRow` return `THREE.Group` objects with instanced, shadow-ready post, wire, trunk, cordon and optional canopy meshes. `createWinery` returns a separate group with walls, two sloping roof meshes, gables, windows, door and outdoor equipment. Its optional `cultivar` changes the illustrative grape load in the bin and hopper (default Cabernet Sauvignon); optional `month` shows that load only for the illustrative fruit stage, leaving equipment in place year-round. With no month specified, the legacy preview remains loaded. It does not model a real production process. The open bin, sloping guarded conveyor, hopper, crusher housing, pump, transfer pipe and tank make a readable **visual** intake-to-fermentation route, not operable processing equipment. Set your renderer's `shadowMap.enabled` and add lights/ground as in `docs/index.html`. Layout `{x,y}` maps to Three.js `{x,0,z}`; the winery location uses `{x,z}` in metres. Layout objects remain plain JSON; use `createVineyard` again after changing a season or layout. Neither builder places terrain unless you explicitly create it.
+`createVineyard` and `createVineyardRow` return `THREE.Group` objects with instanced, shadow-ready post, wire, trunk, cordon and optional canopy meshes. `createWinery` returns a separate group with walls, two sloping roof meshes, gables, windows, door and outdoor equipment. Its optional `cultivar` changes the illustrative grape load in the bin and hopper (default Cabernet Sauvignon); optional `month` shows that load only for the illustrative fruit stage, leaving equipment in place year-round. With no month specified, the legacy preview remains loaded. It does not model a real production process. The open bin, sloping guarded conveyor, hopper, crusher housing, pump, transfer pipe and tank make a readable **visual** intake-to-fermentation route, not operable processing equipment. Set your renderer's `shadowMap.enabled` and add lights/ground as in `docs/index.html`. Layout `{x,y}` maps to Three.js `{x,0,z}`; the winery location uses `{x,z}` in metres. Layout objects remain plain JSON; use `createVineyard` again after changing a season or layout. Neither builder places terrain unless you explicitly create it. `createPruningShears()` returns a grounded, standalone bypass-pruner pair (~20 cm); `createHarvestBin({ cultivar, loaded })` returns a grounded, ventilated stackable produce lug (~0.6 x 0.3 x 0.4 m) optionally filled with the cultivar's illustrative grape color. Both are lightweight equipment props independent of the vineyard/winery placement APIs above — position them yourself.
 
 ### Optional graded 3D site
 
@@ -67,8 +73,9 @@ reusable Three.js geometry for real trellis posts and wires, vine trunks and cor
 a stylized winery building, outdoor barrels and fermentation tanks. The interactive Pages scene renders
 these pieces together. **The remaining scope, by analogy with apiaries' explicit ask:**
 
-1. **Equipment/tools** — pruning shears, harvest bins, a tractor/sprayer if relevant to vineyard
-   operations; refine trellis fittings beyond the current posts and straight tension wires.
+1. **Equipment/tools** — pruning shears (`createPruningShears()`) and a stackable harvest lug/bin (`createHarvestBin()`)
+   are now scene-verified, placed in the demo near the winery's processing yard. Still open: a tractor/sprayer if
+   relevant to vineyard operations, and refining trellis fittings beyond the current posts and straight tension wires.
 2. **Processing** — extend the current visual intake → crush → pump → tank route with wash-down, barrel-room and bottling details. The exterior bin/conveyor/hopper/pipe are geometry only, not a validated production or sanitation design.
 3. **Labeling** — real label conventions: varietal, vintage, appellation. Lewis explicitly flagged that
    **Virginia has real wineries worth using as honest reference, not guessing at conventions** — so this

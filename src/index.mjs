@@ -297,3 +297,47 @@ export function createWinery({ x = 0, z = 0, month, cultivar = 'Cabernet Sauvign
   group.userData = { width: 14, length: 17, ridgeHeight: 8.1, unit: 'metre' };
   return group;
 }
+
+const shearMaterials = {
+  handle: new THREE.MeshStandardMaterial({ name: 'shear-handle', color: 0xc24a26, roughness: 0.72 }),
+  blade: new THREE.MeshStandardMaterial({ name: 'shear-blade', color: 0xb9c3c6, metalness: 0.85, roughness: 0.3 }),
+  pivot: new THREE.MeshStandardMaterial({ name: 'shear-pivot', color: 0x2c2c2c, metalness: 0.6, roughness: 0.45 }),
+};
+/** Handheld bypass pruning shears, grounded at y=0, lying flat, about 20 cm long. */
+export function createPruningShears() {
+  const shears = new THREE.Group(); shears.name = 'pruning-shears';
+  const arm = (name, angle, bladeColorIsSteel) => {
+    const side = new THREE.Group(); side.name = name; side.rotation.y = angle; shears.add(side);
+    mesh(side, `${name}-handle`, new THREE.CapsuleGeometry(0.008, 0.078, 4, 8), shearMaterials.handle, [0, 0.009, -0.075]).rotation.x = Math.PI / 2;
+    mesh(side, `${name}-blade`, new THREE.ConeGeometry(0.012, 0.08, 10), shearMaterials.blade, [0, 0.013, 0.045]).rotation.x = -Math.PI / 2;
+    return side;
+  };
+  arm('shear-arm-a', 0.12, true);
+  arm('shear-arm-b', -0.12, false);
+  mesh(shears, 'shear-pivot', new THREE.CylinderGeometry(0.009, 0.009, 0.012, 12), shearMaterials.pivot, [0, 0.009, 0]).rotation.x = Math.PI / 2;
+  mesh(shears, 'shear-spring', new THREE.TorusGeometry(0.014, 0.0025, 6, 14), shearMaterials.pivot, [0, 0.009, -0.04]).rotation.x = Math.PI / 2;
+  return shears;
+}
+
+const binPlastic = new THREE.MeshStandardMaterial({ name: 'bin-harvest-plastic', color: 0xe0a82c, roughness: 0.65 });
+/** Stackable vineyard harvest lug/bin, grounded at y=0, about 0.6 x 0.3 x 0.4 m, optionally loaded with grapes. */
+export function createHarvestBin({ cultivar = 'Cabernet Sauvignon', loaded = true } = {}) {
+  if (!Object.hasOwn(CULTIVARS, cultivar)) throw new RangeError('Unknown cultivar');
+  const bin = new THREE.Group(); bin.name = 'harvest-bin';
+  mesh(bin, 'bin-floor', new THREE.BoxGeometry(0.6, 0.03, 0.4), binPlastic, [0, 0.015, 0]);
+  for (const [name, x] of [['bin-side--1', -0.285], ['bin-side-1', 0.285]]) mesh(bin, name, new THREE.BoxGeometry(0.03, 0.28, 0.4), binPlastic, [x, 0.155, 0]);
+  for (const [name, z] of [['bin-end--1', -0.185], ['bin-end-1', 0.185]]) mesh(bin, name, new THREE.BoxGeometry(0.6, 0.28, 0.03), binPlastic, [0, 0.155, z]);
+  // Ventilation ribs on both long sides read as a real stackable produce lug, not a plain box.
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) mesh(bin, 'bin-vent-rib', new THREE.BoxGeometry(0.032, 0.02, 0.38), binPlastic,
+    [side * 0.285, 0.07 + i * 0.06, 0]);
+  for (const side of [-1, 1]) mesh(bin, 'bin-handle', new THREE.TorusGeometry(0.045, 0.009, 6, 14), binPlastic, [side * 0.285, 0.23, 0]).rotation.z = Math.PI / 2;
+  if (loaded) {
+    const grapes = Array.from({ length: 24 }, (_, i) => ({
+      x: -0.22 + (i % 6) * 0.088, y: 0.2 + (Math.floor(i / 6) % 2) * 0.03, z: -0.13 + Math.floor(i / 6) * 0.09,
+    }));
+    instances(bin, 'bin-grapes', new THREE.IcosahedronGeometry(0.03, 0), fruitMaterials[cultivar], grapes, p => {
+      position.set(p.x, p.y, p.z); rotation.identity(); scale.setScalar(1);
+    });
+  }
+  return bin;
+}
